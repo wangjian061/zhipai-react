@@ -16,7 +16,7 @@ V1.4.6第二阶段（11月4—10日）的[产品开发交接稿](docs/product/co
 
 2026-11-03[原型文档工作区](docs/product/prototype-workbench.md)已按用户确认的首页完整正文与结构图修订：左侧连续阅读当前页全部区块，目录定位全文，抽屉定位父页章节并恢复阅读位置；当前[62份独立说明](docs/product/prototype-page-guide.md)按页面／步骤加载。通知、服务与登录演示分别归属对应页面／步骤，强更从顶部全局菜单进入；小于1000px保留手机预览。本次登记原型 **11.3-2**，在11.3-1基础上同步[第二阶段完整需求](docs/product/collection-stage2-1.4.6.md)、逐页说明和右侧通知／服务流程，登录保持A方案并完善重置单屏布局；账号测试依赖缓存与本地服务隔离。准确基线及Git结果以[交付台账](docs/releases/prototype-deliveries.md)和`prototype/2026/11.3-2`为准。完整画面及原生能力待验收，本次不部署站点，不代表真实后台、短信、推送或安装服务已接入。
 
-当前交付原型为 **11.27-1**（2026-11-27，北京时间），基于 11.26-1（`e8073ac`）。毕业照片 6 寸冲印沿用排版照的成品画廊、规格卡及选图底栏，确认订单时从共用地址簿选择收货地址。准确提交由 `prototype/2026/11.27-1` 解析。[三端还原说明](HANDOFF.md) · [原型交付台账](docs/releases/prototype-deliveries.md)
+当前交付原型为 **12.2-1**（2026-12-02，北京时间），基于 11.27-1（`d075d07`），准确提交由 `prototype/2026/12.2-1` 解析。本次升级照片检测与处理动效：检测与处理期间由「光学寻焦微糊来回渐变」替代旧的循环轻光带，结束、失败或取消后平滑合焦回到清晰，外沿改为按真实照片可见边界动态贴边的「青白流星滑行」，覆盖个人证件照、通用选图预览、六项常用工具、照片冲印裁剪与专项采集制作中，并新增动画说明文档供三端还原。[照片检测与处理动效说明](docs/design/photo-processing-animation.md) · [三端还原说明](HANDOFF.md) · [原型交付台账](docs/releases/prototype-deliveries.md)
 
 ## 版本与正式推送
 
@@ -75,6 +75,8 @@ npm run dev
 设计规则与实际代码值已合并归档至 [DESIGN.md](DESIGN.md)。Impeccable 的共享组件面板配置为 [.impeccable/design.json](.impeccable/design.json)；提取来源、实现差异及验证范围见 [设计系统提取记录](docs/design/design-system-source-map.md)。仅共享该面板文件，其他本机 Impeccable 状态继续忽略。
 
 ## 产品文档与审查
+
+- [照片检测与处理动效说明](docs/design/photo-processing-animation.md)：设计目标与边界、5 处业务入口与 7 个容器选择器、光学寻焦微糊与平滑合焦、青白流星精确层参数、减弱动态降级、三端还原要点及验证范围。
 
 - [原型文档工作区契约](docs/product/prototype-workbench.md)及[62页文档目录](docs/product/prototype-page-guide.md)：连续全文、本页区块目录、父页抽屉定位、阅读恢复、页面场景与全局升级；[本轮实施](docs/reviews/page-documentation-20261103/implementation.md)与[文档收尾](docs/reviews/page-documentation-20261103/documentation.md)记录实际检查和待验收。[上一版工作区记录](docs/reviews/prototype-workbench-20261103/implementation.md)保留为历史，不作为本轮重跑结果。
 

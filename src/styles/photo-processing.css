@@ -4,27 +4,66 @@
   .capture-confirm-photo,
   .camera-result-photo,
   .print-crop-frame,
-  .collection-task-photo
+  .collection-task-photo,
+  .camera-task-thumbnail
 ) {
   position: relative;
+}
+
+/* 合焦收束：检测遮罩卸载后，照片从当前微糊平滑过渡到锐利清晰 */
+:is(
+  .photo-selection-current,
+  .tool-image-stage,
+  .capture-confirm-photo,
+  .camera-result-photo,
+  .print-crop-frame,
+  .collection-task-photo,
+  .camera-task-thumbnail
+) > img,
+.tool-image-stage > .tool-image-frame > img {
+  transition: filter 480ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 光学寻焦：微糊 ↔ 稍清晰 来回呼吸 */
+:is(
+  .photo-selection-current,
+  .tool-image-stage,
+  .capture-confirm-photo,
+  .camera-result-photo,
+  .print-crop-frame,
+  .collection-task-photo,
+  .camera-task-thumbnail
+):has(> .photo-processing-effect) > img,
+.tool-image-stage:has(> .photo-processing-effect) > .tool-image-frame > img {
+  animation: photo-focus-hunt 1.65s cubic-bezier(0.42, 0, 0.22, 1) infinite;
+  will-change: filter;
 }
 
 .photo-processing-effect {
   position: absolute;
   z-index: 5;
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
   background: transparent;
 }
 
-.photo-processing-effect::before {
-  content: "";
+.photo-processing-comet {
   position: absolute;
-  inset: 0 0 auto;
-  height: 28%;
-  background: linear-gradient(transparent, #6aa8ff14 45%, #6aa8ff38);
-  border-bottom: 1px solid #7cb3ffb3;
-  animation: photo-processing-scan 2.2s ease-in-out infinite alternate;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.photo-comet-track {
+  stroke: rgba(125, 211, 252, 0.16);
+  stroke-width: 1;
+}
+
+.photo-comet-tail {
+  animation: photo-comet-orbit 2.2s linear infinite;
 }
 
 .photo-processing-status {
@@ -46,18 +85,48 @@
   line-height: 1.6;
 }
 
-@keyframes photo-processing-scan {
+@keyframes photo-focus-hunt {
+  0% {
+    filter: blur(4.4px) saturate(0.95);
+  }
+  44% {
+    filter: blur(1.4px) saturate(0.99);
+  }
+  74% {
+    filter: blur(3.6px) saturate(0.96);
+  }
+  100% {
+    filter: blur(4.4px) saturate(0.95);
+  }
+}
+
+@keyframes photo-comet-orbit {
   from {
-    transform: translateY(-100%);
+    stroke-dashoffset: 0;
   }
   to {
-    transform: translateY(360%);
+    stroke-dashoffset: -1000;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo-processing-effect::before {
+  :is(
+    .photo-selection-current,
+    .tool-image-stage,
+    .capture-confirm-photo,
+    .camera-result-photo,
+    .print-crop-frame,
+    .collection-task-photo,
+    .camera-task-thumbnail
+  ):has(> .photo-processing-effect) > img,
+  .tool-image-stage:has(> .photo-processing-effect) > .tool-image-frame > img {
     animation: none;
-    transform: translateY(130%);
+    filter: none;
+    opacity: 0.9;
+  }
+
+  .photo-comet-tail {
+    animation: none;
+    display: none;
   }
 }

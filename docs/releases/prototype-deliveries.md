@@ -4,11 +4,25 @@
 
 ## 当前登记状态
 
-当前登记为原型 **11.27-1**（2026-11-27，北京时间），基于原型 **11.26-1**（`e8073ac`）。本次交付提交由 `prototype/2026/11.27-1` 解析，以远端 `main` 与该标签核验为准。
+当前登记为原型 **12.2-1**（2026-12-02，北京时间），基于原型 **11.27-1**（`d075d07`）。本次交付提交由 `prototype/2026/12.2-1` 解析，以远端 `main` 与该标签核验为准。
 
 规则建立前最近的历史提交为 `a3f2b7a543ef0a9e0d69e5223f0e44df3e92b8ad`（全项目消息反馈规范文档）。此处仅作历史定位，不追补日期版本，不表示本次规则已随该提交交付。
 
 ## 正式交付记录
+
+### 12.2-1｜照片检测与处理动效升级及动画说明
+
+| 字段 | 本轮记录 |
+| --- | --- |
+| 原型版本及日期 | 12.2-1，2026-12-02，北京时间 |
+| 目标需求范围 | 公共照片检测与处理动效优化（覆盖个人证件照、工具、冲印裁剪与专项采集）；三端按需求排期还原 |
+| 仓库及交付分支 | wangjian061/zhipai-react，main |
+| 输入基线 | 原型 11.27-1，提交 d075d07356eee7160542fefc1d4e0cab6106bd97 |
+| 不可变标签 | `prototype/2026/12.2-1`，解析得到本轮交付提交（不预填未来 SHA） |
+| 动效与样式 | `PhotoProcessingEffect` 与 `photo-processing.css` 升级为光学寻焦微糊来回渐变（`blur(4.4px) ↔ blur(1.4px)`，周期 `1.65s`）＋结束 `480ms` 平滑清晰还原＋按真实照片可见边界动态贴合的 7 层青白主流星与 4 层对角伴随流星（`2.2s` 线性滑行），保留 `prefers-reduced-motion` 静态细边降级与原有 `PhotoProcessingStatus` 外置文案，不修改 5 处业务页面调用流程及冲印裁剪 `transform` |
+| 文档同步 | 新增 [照片检测与处理动效说明](../design/photo-processing-animation.md)，同步更新 [DESIGN.md](../../DESIGN.md)、[HANDOFF.md](../../HANDOFF.md)、[README.md](../../README.md) 与本台账 |
+| 实际检查 | `tests/photo-processing-lifecycle.test.mjs` 与 `tests/photo-processing.test.mjs` 12 项单测通过；全量 `npm test` 与 `npm run build` 生产构建通过；Impeccable 静态检测 `PhotoProcessingEffect.jsx` 与 `photo-processing.css` 为 0 error、0 warning（仅 3 条新增青白流星色值的 advisory 提示）。不混入本地未纳入交付的旧修改与未引用素材 |
+| 待验收及站点 | 未自动操作浏览器、截图或运行自动 UI 测试，实际页面与真机动效观感、清晰还原节奏、减弱动态模式及三端原生还原待人工验收。本次交付为 Git 推送，站点部署另计 |
 
 ### 11.27-1｜毕业照片 6 寸冲印制作页与收货地址簿
 
