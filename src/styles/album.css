@@ -262,12 +262,38 @@
 .album-scroll:has(> .archive-holder-page) > :is(.album-tab-card, .album-library-card) { display:none; }
 .album-page[data-view="library"] .album-scroll:has(> .archive-holder-page) { padding:0; gap:0; }
 .archive-holder-page {
+  position:relative;
   display:flex;
   flex:1;
   flex-direction:column;
   min-height:0;
   background:var(--ui-canvas);
 }
+.archive-holder-page:has(> .archive-holder-fab) .archive-holder-scroll {
+  padding-bottom:calc(92px + var(--device-nav-bottom, env(safe-area-inset-bottom, 0px)));
+}
+.archive-holder-fab {
+  position:absolute;
+  inset-inline-end:16px;
+  bottom:max(20px, var(--device-nav-bottom, env(safe-area-inset-bottom, 0px)));
+  z-index:15;
+  width:54px;
+  height:54px;
+  padding:0;
+  border:0;
+  border-radius:999px;
+  display:grid;
+  place-items:center;
+  background:var(--brand-blue);
+  color:#fff;
+  cursor:pointer;
+  box-shadow:0 10px 24px rgb(0 50 255 / 30%), 0 2px 6px rgb(0 50 255 / 18%);
+  transition:transform 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+.archive-holder-fab:active:not(:disabled) { transform:scale(.94); }
+.archive-holder-fab:disabled { opacity:.5; cursor:default; }
+.archive-holder-fab:focus-visible { outline:2px solid var(--brand-blue); outline-offset:3px; }
+.archive-holder-fab svg { width:24px; height:24px; stroke-width:2.2; }
 .archive-holder-scroll {
   flex:1;
   min-height:0;

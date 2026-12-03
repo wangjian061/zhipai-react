@@ -1,4 +1,5 @@
 import { recentPhotos } from "../domain/photo-actions.js";
+import { APP_CURRENT_VERSION } from "../domain/my.js";
 import MyPhotoLine from "./MyPhotoLine.jsx";
 import React from "react";
 
@@ -53,6 +54,12 @@ export default function MyOverview({ scope: s }) {
           action: () => s.accountRoute("privacy", "/?page=my"),
         },
         { title: "分享知拍", icon: "share", action: () => s.openShare() },
+        {
+          title: "版本信息",
+          icon: "book",
+          detail: s.currentVersion || APP_CURRENT_VERSION,
+          action: () => s.showPanel("version"),
+        },
       ],
     },
   ];

@@ -8,6 +8,31 @@ import {
 } from "../runtime/state.js";
 import { PHOTO_TOOLS } from "./tools.js";
 import { uploadedPhoto, downloadAlbumBlob } from "./album.js";
+const APP_CURRENT_VERSION = "V1.6.0";
+const APP_RELEASE_NOTES = [
+  {
+    version: "V1.6.0",
+    date: "2026-12-01",
+    current: true,
+    summary: "毕业照片 6 寸冲印与专项采集入口完善",
+    items: [
+      "上线毕业照片 6 寸冲印制作页与共用收货地址簿",
+      "完善毕业生、新生与其它采集分类入口、机构目录搜索及扫码指引",
+      "补齐拍摄背景检测与采集记录筛选返回恢复",
+    ],
+  },
+  {
+    version: "V1.5.1",
+    date: "2026-11-24",
+    current: false,
+    summary: "界面规范统一、双版本解锁与照片纪念品",
+    items: [
+      "统一导航、按钮、弹窗与抽屉公共设计规范",
+      "个人证件照支持普通版与精修版双版本对比解锁",
+      "上线明信片、学生纪念邮折以及家人与证件照片相册管理",
+    ],
+  },
+];
 const ZHIPAI_SHARE_URL = "https://www.zhipai.com.cn/h5/index.html";
 function zhipaiShareEntry(key) {
   if (key === "print")
@@ -109,6 +134,8 @@ registerStore("myUi", {
 });
 registerController("myCenter", () => ({
   headerOverContent: false,
+  currentVersion: APP_CURRENT_VERSION,
+  releaseNotes: APP_RELEASE_NOTES,
   feedbackAttachments: [],
   feedbackReading: false,
   feedbackTask: 0,
@@ -172,6 +199,7 @@ registerController("myCenter", () => ({
         feedback: "意见反馈",
         language: "切换语言",
         settings: "我的设置",
+        version: "版本更新",
         share: {
           wechat: "分享给微信好友",
           moments: "分享到朋友圈",
@@ -490,6 +518,8 @@ registerController("myCenter", () => ({
   },
 }));
 export {
+  APP_CURRENT_VERSION,
+  APP_RELEASE_NOTES,
   ZHIPAI_SHARE_URL,
   zhipaiShareEntry,
   openZhipaiShare,

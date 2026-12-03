@@ -56,8 +56,11 @@
   --ui-layer-toast:80;
   --ui-overlay-scrim:rgb(18 28 45 / 48%);
   --ui-touch-min:44px;
-  --ui-toast-fill:#26364a;
-  --ui-toast-radius:12px;
+  --ui-toast-fill:rgba(24, 36, 54, 0.92);
+  --ui-toast-radius:999px;
+  --ui-toast-radius-multiline:16px;
+  --ui-toast-height:38px;
+  --ui-toast-shadow:0 10px 24px rgba(15, 23, 42, 0.2), 0 1px 2px rgba(15, 23, 42, 0.12);
   --ui-toast-font:14px;
   --ui-toast-gap:16px;
   --ui-container-shadow:0 -3px 16px #29496b06;

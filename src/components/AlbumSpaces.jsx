@@ -207,7 +207,7 @@ function FamilyMemberPhotos({
             {managing ? (allSelected ? "取消全选" : "全选") : "管理"}
           </button>
         )}
-        action={member && (managing ? (
+        action={member && managing && (
           <div className="family-photo-management-actions">
             <button type="button" className="ui-button-secondary" disabled={busy} onClick={onBrowse}>取消</button>
             <button type="button" className="ui-button-danger-soft" ref={deleteButton}
@@ -218,10 +218,11 @@ function FamilyMemberPhotos({
               删除（已选 {selected.length} 张）
             </button>
           </div>
-        ) : (
-          <button type="button" className="ui-button-primary" ref={addPhotoButton}
-            disabled={busy} onClick={onAdd}>添加照片</button>
-        ))}
+        )}
+        fab={member && !managing && (
+          <ArchiveAddFab label="添加照片" buttonRef={addPhotoButton}
+            disabled={busy} onClick={onAdd} />
+        )}
       >
         {!member ? (
           <Empty>这个家人相册已不存在。</Empty>
@@ -597,7 +598,7 @@ export default function AlbumSpaces({ owner, space, search, scope }) {
       )}
       {deletingMember && (
         <FamilyMemberDeleteDialog
-          key={memberId}
+          key={"delete-member:" + memberId}
           member={member}
           busy={busy}
           error={error}
@@ -613,7 +614,7 @@ export default function AlbumSpaces({ owner, space, search, scope }) {
       )}
       {familyHolderOpen && (
         <FamilyMemberPhotos
-          key={memberId}
+          key={"family-member:" + memberId}
           member={member}
           mode={memberPhotoMode}
           overlayOpen={dialogOpen}
@@ -647,7 +648,7 @@ export default function AlbumSpaces({ owner, space, search, scope }) {
       )}
       {family && itemId && (
         <FamilyPhotoDetail
-          key={itemId}
+          key={"family-detail:" + itemId}
           photo={photo}
           scope={scope}
           onClose={returnFromItem}
@@ -656,7 +657,7 @@ export default function AlbumSpaces({ owner, space, search, scope }) {
       )}
       {space === "family" && sheet === "photos" && member && !itemId && (
         <FamilyPhotoPicker
-          key={member.id}
+          key={"family-picker:" + member.id}
           library={getStore("photoLibrary")}
           trigger={addPhotoButton}
           busy={busy}
@@ -675,7 +676,7 @@ export default function AlbumSpaces({ owner, space, search, scope }) {
         />
       )}
       {(editingMember || addingMember) && (
-        <ArchiveForm key={base + sheet} kind={sheet} member={member}
+        <ArchiveForm key={"archive-form:" + base + ":" + sheet} kind={sheet} member={member}
           busy={busy} error={err} save={save} close={closeManagementAction} />
       )}
     </>
@@ -758,15 +759,25 @@ function currentArchiveRoute() {
   return location.pathname + "?" + query;
 }
 
-function ArchiveHolderLayout({ space = "documents", title, onBack, action, children, pageRef, scrollRef, busy, right, headingId }) {
+function ArchiveHolderLayout({ space = "documents", title, onBack, action, fab, children, pageRef, scrollRef, busy, right, headingId }) {
   return (
     <section className={`archive-holder-page ${space === "family" ? "family" : "document"}-holder-page`}
       ref={pageRef} aria-label={title}>
       <ToolNavigation title={title} onBack={onBack} disabled={busy} right={right}
         renderTitle={headingId ? (props) => <h1 {...props} id={headingId}>{title}</h1> : undefined} />
       <div className="archive-holder-scroll" ref={scrollRef}>{children}</div>
+      {fab}
       {action && <footer className={`archive-holder-actions ${space === "family" ? "" : "document-holder-actions"}`.trim()}>{action}</footer>}
     </section>
+  );
+}
+
+function ArchiveAddFab({ label, onClick, disabled, buttonRef, ...rest }) {
+  return (
+    <button type="button" className="archive-holder-fab" ref={buttonRef} disabled={disabled}
+      aria-label={label} title={label} onClick={onClick} {...rest}>
+      <svg aria-hidden="true"><use href="#i-plus" /></svg>
+    </button>
   );
 }
 
@@ -860,11 +871,9 @@ function DocumentAlbums({ owner, data, search, managementOpen, busy, error, save
 
   if (!member || managementOpen) return folders;
   const title = album ? album.name + "的证件" : "证件照片";
-  const action = album?.canCreate && (
-    <button type="button" className="ui-button-primary" data-document-action="add" disabled={busy}
-      onClick={() => openFor("add", path({ sheet: "new-document" }))}>
-      添加证件
-    </button>
+  const fab = album?.canCreate && (
+    <ArchiveAddFab label="添加证件" data-document-action="add" disabled={busy}
+      onClick={() => openFor("add", path({ sheet: "new-document" }))} />
   );
 
   let overlay;
@@ -896,7 +905,7 @@ function DocumentAlbums({ owner, data, search, managementOpen, busy, error, save
     <>
       {folders}
       <ArchiveHolderLayout title={title} pageRef={pageRef} scrollRef={scrollRef} busy={busy}
-        onBack={() => back(root)} action={action}>
+        onBack={() => back(root)} fab={fab}>
         {!album ? <Empty>这个证件夹已不存在。</Empty> : !album.groups.length ?
           <Empty>还没有证件</Empty> : album.groups.map((entry) => (
             <section className="document-group" key={entry.id}>

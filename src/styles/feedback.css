@@ -19,23 +19,52 @@
   justify-content: center;
   width: max-content;
   max-width: calc(100% - 48px);
-  min-height: var(--ui-touch-min);
+  min-height: var(--ui-toast-height);
   margin: 0;
-  padding: 10px 14px;
+  padding: 9px 18px;
+  gap: 7px;
   border-radius: var(--ui-toast-radius);
   background: var(--ui-toast-fill);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--ui-toast-shadow);
   color: white;
   font-size: var(--ui-toast-font);
-  line-height: 1.5;
+  font-weight: 500;
+  line-height: 1.45;
   text-align: center;
   overflow-wrap: anywhere;
   pointer-events: none;
+}
+.feedback-toast[data-multiline="true"] {
+  border-radius: var(--ui-toast-radius-multiline);
+  padding: 10px 16px;
 }
 .feedback-toast > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+}
+.feedback-toast > .feedback-toast-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.feedback-toast-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+.feedback-toast-icon[data-tone="success"] {
+  color: #4ade80;
+}
+.feedback-toast-icon[data-tone="warning"] {
+  color: #fbbf24;
 }
 .feedback-toast[hidden] {
   display: none;

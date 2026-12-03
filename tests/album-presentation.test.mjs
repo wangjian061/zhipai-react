@@ -279,10 +279,15 @@ test("document folders open a secondary page with adaptive cards and one edit sh
   assert.match(documents, /document-holder-page.*data-appearance="task".*妈妈的证件/);
   assert.match(documents, /<h2>身份证<\/h2><span>2张<\/span>.*aria-label="编辑身份证".*data-columns="2"/);
   assert.match(documents, /<h2>旅行资料<\/h2><span>3张<\/span>.*data-columns="3"/);
-  assert.match(documents, /document-holder-actions.*添加证件/);
+  assert.match(documents, /archive-holder-fab[^>]*aria-label="添加证件"[^>]*data-document-action="add"/);
+  assert.doesNotMatch(documents, /document-holder-actions/);
   assert.doesNotMatch(documents, /role="dialog"|下载|照片组|人像面|国徽面|删除证件/);
-  assert.match(draw("&member=father"), /还没有证件.*添加证件/);
-  assert.match(draw("&member=self"), /本人的证件.*还没有证件.*添加证件/);
+  const emptyDocuments = draw("&member=father");
+  assert.match(emptyDocuments, /还没有证件/);
+  assert.match(emptyDocuments, /archive-holder-fab[^>]*aria-label="添加证件"/);
+  const selfDocuments = draw("&member=self");
+  assert.match(selfDocuments, /本人的证件.*还没有证件/);
+  assert.match(selfDocuments, /archive-holder-fab[^>]*aria-label="添加证件"/);
   assert.doesNotMatch(draw("&member=removed"), /添加证件/);
 
   assert.match(draw("&sheet=manage"), /管理家人相册.*data-archive-action="member"[^>]*>.*添加家人/);
@@ -366,6 +371,8 @@ test("family photos use a task page and keep the established single-photo sheet"
   const Component = await compile("src/components/AlbumSpaces.jsx", "AlbumSpaces", {
     ...archiveDomain, PhotoDeleteDialog, FamilyPhotoDetail, ToolNavigation, FeedbackToast,
     useArchiveZoom, ArchiveZoom, SharedSheet, albumDate,
+    FamilyPhotoPicker: () => React.createElement("p", { "data-photo-picker": "" }, "选图"),
+    getStore: () => ({ finished: [] }),
     useRef:React.useRef, useEffect:React.useEffect, useLayoutEffect:React.useLayoutEffect, useCallback:React.useCallback,
     useState(initial) {
       if (!injected) { injected=true; return React.useState(archive); }
@@ -392,6 +399,7 @@ test("family photos use a task page and keep the established single-photo sheet"
   assert.doesNotMatch(empty, /data-cover="document"|archive-document-placeholder/);
   assert.match(empty, /<strong>妈妈<\/strong><span>空相册<\/span>/);
   assert.match(empty, /还没有照片/);
+  assert.match(empty, /archive-holder-fab[^>]*aria-label="添加照片"/);
   const detail = draw([photo], "&item=one");
   assert.match(detail, /id="member-photos-title">妈妈的照片/);
   assert.doesNotMatch(detail, /archive-full-image/);
@@ -406,8 +414,24 @@ test("family photos use a task page and keep the established single-photo sheet"
   assert.match(selecting, /已选 0 张.*全选.*取消/);
   assert.match(selecting, /aria-pressed="false".*class="photo-check"/);
   assert.match(selecting, /class="ui-button-danger-soft" disabled="">删除（已选 0 张）/);
-  assert.doesNotMatch(selecting, /添加照片|role="alertdialog"/);
+  assert.doesNotMatch(selecting, /添加照片|archive-holder-fab|role="alertdialog"/);
   assert.doesNotMatch(empty, /archive-holder-control/);
+
+  // FamilyMemberPhotos and FamilyPhotoPicker share the same member id; their
+  // keys must stay distinct so React mounts each exactly once.
+  const keyWarnings = [];
+  const reportError = console.error;
+  console.error = (...args) => keyWarnings.push(args.map(String).join(" "));
+  let withPicker;
+  try {
+    withPicker = draw([photo], "&sheet=photos");
+  } finally {
+    console.error = reportError;
+  }
+  assert.doesNotMatch(keyWarnings.join("\n"), /two children with the same key|same key/i);
+  assert.match(withPicker, /data-photo-picker=""/);
+  assert.equal((withPicker.match(/class="archive-holder-page /g) || []).length, 1);
+  assert.equal((withPicker.match(/class="archive-holder-fab"/g) || []).length, 1);
 
   const photos = [photo, { ...photo, id: "two" }, { ...photo, id: "three" }, { ...photo, id: "four" }];
   const list = draw(photos, "", false);

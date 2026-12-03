@@ -13,6 +13,9 @@ after(() => server.close());
 const { default: MyOverview } = await server.ssrLoadModule(
   "/src/components/MyOverview.jsx",
 );
+const { APP_CURRENT_VERSION, APP_RELEASE_NOTES } = await server.ssrLoadModule(
+  "/src/domain/my.js",
+);
 function setup(loggedIn) {
   const calls = [];
   const s = {
@@ -52,6 +55,7 @@ test("personal hub retains all account, library, order, help and settings destin
     ["accountRoute", "security", "/?page=my"],
     ["accountRoute", "privacy", "/?page=my"],
     ["openShare"],
+    ["showPanel", "version"],
   ]);
 });
 test("signed-out security requires login while privacy stays public; the photo card distinguishes loading from an empty album", () => {
@@ -91,6 +95,16 @@ test("sharing stays a separate page and authenticated hub displays only the mask
   assert.ok(html.indexOf("账号安全") < html.indexOf("我的照片"));
   assert.ok(html.includes("bear-personal-center.png"));
   assert.ok(html.includes("帮助与服务") && html.includes("偏好与设置"));
+  assert.ok(html.includes("版本信息"));
+  assert.ok(html.includes("V1.6.0"));
   s.myView = "share";
   assert.equal(MyOverview({ scope: s }), null);
+});
+test("version info only lists released versions and drops unpublished plans", () => {
+  assert.equal(APP_CURRENT_VERSION, "V1.6.0");
+  assert.equal(APP_RELEASE_NOTES[0].version, "V1.6.0");
+  assert.equal(APP_RELEASE_NOTES[0].current, true);
+  const serialized = JSON.stringify(APP_RELEASE_NOTES);
+  assert.ok(!serialized.includes("V1.7.0"));
+  assert.ok(!serialized.includes("计划"));
 });

@@ -12,9 +12,10 @@ const actionBars = [
   ".archive-holder-actions",
   ".ui-sheet-footer",
   ".collection-support-actions",
+  ".archive-holder-fab",
 ].join(",");
 
-function ToastMessage({ message, sheet }) {
+function ToastMessage({ message, sheet, tone = "neutral" }) {
   const toast = useRef(null);
   useLayoutEffect(() => {
     const node = toast.current;
@@ -47,13 +48,17 @@ function ToastMessage({ message, sheet }) {
     };
     node.hidden = false;
     update();
+    const textEl =
+      node.querySelector(".feedback-toast-text") || node.firstElementChild;
+    const isMulti = textEl ? textEl.offsetHeight > 24 : false;
+    node.dataset.multiline = isMulti ? "true" : "false";
     const observer =
       typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
     observer?.observe(frame);
     for (const anchor of anchors) observer?.observe(anchor);
     viewport?.addEventListener("resize", update);
     viewport?.addEventListener("scroll", update);
-    const duration = node.firstElementChild.offsetHeight > 22 ? 3000 : 2000;
+    const duration = isMulti ? 3000 : 2000;
     const timeout = setTimeout(() => {
       node.hidden = true;
     }, duration);
@@ -63,26 +68,63 @@ function ToastMessage({ message, sheet }) {
       viewport?.removeEventListener("resize", update);
       viewport?.removeEventListener("scroll", update);
     };
-  }, [message, sheet]);
+  }, [message, sheet, tone]);
   return (
     <div
       className="feedback-toast"
+      data-tone={tone}
       ref={toast}
       role="status"
       aria-live="polite"
       aria-atomic="true"
     >
-      <span>{message}</span>
+      {tone === "success" && (
+        <span
+          className="feedback-toast-icon"
+          data-tone="success"
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M2.6 8.4 6 11.8 13.4 4.2" />
+          </svg>
+        </span>
+      )}
+      {tone === "warning" && (
+        <span
+          className="feedback-toast-icon"
+          data-tone="warning"
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <path d="M8 2.6v6.6" />
+            <circle cx="8" cy="13" r="1" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+      )}
+      <span className="feedback-toast-text">{message}</span>
     </div>
   );
 }
 
-export function FeedbackToast({ message, sheet = false }) {
+export function FeedbackToast({ message, sheet = false, tone = "neutral" }) {
   if (!message) return null;
-  if (sheet) return <ToastMessage message={message} sheet />;
+  if (sheet) return <ToastMessage message={message} sheet tone={tone} />;
   return (
     <Portal target="#toast-layer">
-      <ToastMessage message={message} />
+      <ToastMessage message={message} tone={tone} />
     </Portal>
   );
 }

@@ -605,6 +605,85 @@ export default function MyPage({ scope, args = [] }) {
                 <View
                   as="div"
                   scope={s}
+                  show={s.panel === "version"}
+                  className="my-version ui-sheet-panel"
+                >
+                  <View as="div" scope={s} className="ui-sheet-body">
+                    <View as="div" scope={s} className="my-version-hero">
+                      <View
+                        as="span"
+                        scope={s}
+                        className="my-version-badge"
+                        text={s.currentVersion || "V1.6.0"}
+                      ></View>
+                      <View as="strong" scope={s} text="知拍证件照"></View>
+                      <View as="p" scope={s} text="已上线版本更新记录"></View>
+                    </View>
+                    <View as="div" scope={s} className="my-version-list">
+                      <Repeat
+                        scope={s}
+                        items={s.releaseNotes}
+                        names={["release"]}
+                        keyFor={function (scope, $event, $el) {
+                          return scope.release.version;
+                        }}
+                      >
+                        {(s) => (
+                          <View
+                            as="article"
+                            scope={s}
+                            className="my-version-card"
+                          >
+                            <View
+                              as="header"
+                              scope={s}
+                              className="my-version-head"
+                            >
+                              <View
+                                as="strong"
+                                scope={s}
+                                text={s.release.version}
+                              ></View>
+                              <View
+                                as="span"
+                                scope={s}
+                                text={s.release.date}
+                              ></View>
+                              <View
+                                as="small"
+                                scope={s}
+                                className="my-version-current"
+                                show={s.release.current}
+                                text="当前版本"
+                              ></View>
+                            </View>
+                            <View
+                              as="p"
+                              scope={s}
+                              text={s.release.summary}
+                            ></View>
+                            <View as="ul" scope={s} className="my-version-items">
+                              {s.release.items.map((entry) => (
+                                <View
+                                  as="li"
+                                  key={entry}
+                                  scope={s}
+                                  text={entry}
+                                ></View>
+                              ))}
+                            </View>
+                          </View>
+                        )}
+                      </Repeat>
+                    </View>
+                    <View as="p" scope={s} className="my-version-footnote">
+                      {"当前为原型示例记录；正式客户端的版本更新内容需从后台接口返回，且仅展示已上线版本。"}
+                    </View>
+                  </View>
+                </View>
+                <View
+                  as="div"
+                  scope={s}
                   show={s.panel === "share"}
                   className="share-instructions ui-sheet-panel"
                 >
