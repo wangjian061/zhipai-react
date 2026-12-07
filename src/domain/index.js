@@ -13,6 +13,7 @@ import * as tools from "./tools.js";
 import * as account from "./account.js";
 import * as collection from "./collection.js";
 import * as orders from "./orders.js";
+import * as teacher from "./teacher.js";
 import "./keepsakes.js";
 import "./photo-actions.js";
 import { setDomainGlobals } from "../runtime/state.js";
@@ -33,5 +34,6 @@ setDomainGlobals(
     account,
     collection,
     orders,
+    teacher,
   ),
 );

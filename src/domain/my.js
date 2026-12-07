@@ -179,7 +179,11 @@ registerController("myCenter", () => ({
   },
   updateHeaderOverlap() {
     const viewport = this.$el;
-    if (this.page === "my" && this.myView === "overview" && viewport?.clientHeight)
+    if (
+      this.page === "my" &&
+      (this.myView === "overview" || this.myView === "teacher") &&
+      viewport?.clientHeight
+    )
       this.headerOverContent = hasPageScrollOffset(viewport);
   },
   destroy() {

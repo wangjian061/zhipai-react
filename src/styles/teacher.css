@@ -1,0 +1,1466 @@
+/* 老师专用入口：消除顶栏双色断层，二级页沿用知拍弥散天蓝一体头底 + 品牌蓝主视觉卡，三级页纯白一体顶栏 + 语义浅色分层。 */
+.phone[data-page="my"][data-my-view="teacher"] .pages,
+.phone[data-page="my"][data-my-view="teacher-task"] .pages {
+  bottom: 0;
+}
+.device-fit .phone[data-page="my"][data-my-view="teacher"] .my-page,
+.device-fit .phone[data-page="my"][data-my-view="teacher-task"] .my-page {
+  padding-top: 0;
+}
+
+.teacher-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  background: var(--ui-canvas);
+}
+
+/* 二级页：从 y=0 贯通状态栏、导航栏至顶部的知拍弥散天蓝空气画布 */
+.teacher-page--workbench {
+  background:
+    radial-gradient(ellipse 80% 240px at 22% 0%, rgb(var(--brand-diffuse-blue) / 0.56), transparent 72%),
+    radial-gradient(ellipse 56% 200px at 94% 8%, rgb(211 200 255 / 0.34), transparent 70%),
+    linear-gradient(180deg, #d7e6ff 0%, #eef4ff 180px, var(--brand-canvas) 300px, var(--brand-canvas) 100%);
+}
+
+/* 顶部导航：直接承接系统状态栏安全区，确保状态栏与导航栏完全同色无断层 */
+.teacher-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--ui-layer-fixed);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(var(--device-status-height, env(safe-area-inset-top, 0px)) + var(--ui-nav-height));
+  padding: var(--device-status-height, env(safe-area-inset-top, 0px)) 10px 0 4px;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+.teacher-header--sky {
+  background: transparent;
+}
+.teacher-header--sky[data-over-content="true"] {
+  background: var(--ui-masthead-fill);
+  -webkit-backdrop-filter: var(--ui-masthead-filter);
+  backdrop-filter: var(--ui-masthead-filter);
+  box-shadow: 0 3px 10px -6px rgb(32 56 88 / 20%);
+}
+.teacher-header--white {
+  background: var(--surface, #fff);
+  border-bottom: 1px solid var(--ui-divider);
+}
+
+.teacher-back {
+  display: grid;
+  place-items: center;
+  width: var(--ui-touch-min);
+  height: var(--ui-touch-min);
+  flex: none;
+  border-radius: 50%;
+  color: var(--ui-heading);
+}
+.teacher-back svg {
+  width: 20px;
+  height: 20px;
+}
+.teacher-back:active {
+  background: var(--ui-nav-back-fill);
+}
+.teacher-title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: var(--ui-nav-title);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ui-heading);
+}
+.teacher-header-pill {
+  position: relative;
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 82%);
+  color: var(--brand-blue);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgb(32 56 88 / 8%), inset 0 0 0 1px rgb(255 255 255 / 90%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.teacher-header-pill::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+.teacher-header-pill:active {
+  background: #fff;
+}
+.teacher-header-action {
+  flex: none;
+  min-width: var(--ui-touch-min);
+  min-height: var(--ui-touch-min);
+  padding-inline: 10px;
+  border-radius: 12px;
+  color: var(--brand-blue);
+  font-size: 14px;
+  font-weight: 500;
+}
+.teacher-header-action:active {
+  background: var(--ui-nav-back-fill);
+}
+.teacher-header-slot {
+  width: var(--ui-touch-min);
+  flex: none;
+}
+
+.teacher-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px var(--brand-page-inset, 16px)
+    calc(var(--device-nav-bottom, 29px) + 20px);
+}
+.teacher-page--detail .teacher-content {
+  padding-top: 14px;
+}
+
+/* 二级页：品牌蓝主视觉总览卡（真实采集率进度环 + 毛玻璃三栏指标带） */
+.teacher-hero-card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 14px;
+  padding: 18px 16px 16px;
+  border-radius: var(--ui-card-radius);
+  color: #fff;
+  background:
+    radial-gradient(circle at 92% 14%, rgb(255 255 255 / 26%), transparent 46%),
+    radial-gradient(circle at 8% 100%, rgb(116 177 255 / 28%), transparent 52%),
+    linear-gradient(135deg, #0032ff 0%, #1d5bff 56%, #4585ff 100%);
+  box-shadow: 0 14px 28px -16px rgb(0 50 255 / 55%), 0 2px 6px rgb(0 50 255 / 14%);
+}
+.teacher-hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.teacher-hero-head strong {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #fff;
+  min-width: 0;
+}
+.teacher-hero-role {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 18%);
+  color: rgb(255 255 255 / 95%);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.teacher-hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.teacher-hero-rate {
+  display: grid;
+  gap: 4px;
+}
+.teacher-hero-rate-label {
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgb(255 255 255 / 80%);
+}
+.teacher-hero-rate-value {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.teacher-hero-ring {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  transform: rotate(-90deg);
+}
+.teacher-hero-ring-track {
+  fill: none;
+  stroke: rgb(255 255 255 / 22%);
+  stroke-width: 5;
+}
+.teacher-hero-ring-fill {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.teacher-hero-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 10px 4px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 14%);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.teacher-hero-strip > div {
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  padding-inline: 4px;
+}
+.teacher-hero-strip > div + div {
+  border-left: 1px solid rgb(255 255 255 / 20%);
+}
+.teacher-hero-strip dt {
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgb(255 255 255 / 78%);
+}
+.teacher-hero-strip dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+/* 通栏横滑筛选胶囊：选中态使用知拍蓝主色 + 轻蓝投影，未选中纯白轻浮 */
+.teacher-filters {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-inline: calc(var(--brand-page-inset, 16px) * -1);
+  padding: 2px var(--brand-page-inset, 16px) 6px;
+  scrollbar-width: none;
+}
+.teacher-filters::-webkit-scrollbar {
+  display: none;
+}
+.teacher-filter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--ui-body);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgb(32 56 88 / 5%), inset 0 0 0 1px rgb(220 227 238 / 80%);
+}
+.teacher-filter::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+.teacher-filter[data-active="true"] {
+  background: var(--brand-blue);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 6px 14px -6px rgb(0 50 255 / 50%);
+}
+.teacher-filter-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.82;
+}
+
+/* 任务列表白卡 */
+.teacher-task-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.teacher-task-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--ui-card-radius);
+  background: var(--surface, #fff);
+  box-shadow: var(--ui-card-shadow);
+  overflow: hidden;
+}
+.teacher-task-open {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+  padding: 16px 16px 14px;
+  text-align: left;
+}
+.teacher-task-open:active {
+  background: var(--ui-row-press-fill);
+}
+.teacher-task-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.teacher-task-top strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ui-heading);
+}
+.teacher-task-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-type-tag {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--brand-blue-soft);
+  color: var(--ui-secondary-ink);
+  font-size: 11px;
+  font-weight: 500;
+}
+.teacher-task-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+.teacher-progress-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ui-secondary-fill);
+  overflow: hidden;
+}
+.teacher-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--brand-blue) 0%, #3b82f6 100%);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.teacher-progress-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--ui-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.teacher-progress-text b {
+  font-weight: 600;
+  color: var(--ui-heading);
+}
+.teacher-progress-text small {
+  font-size: 11px;
+  color: var(--brand-blue);
+  font-weight: 500;
+}
+.teacher-task-progress--open {
+  display: block;
+  font-size: 13px;
+  color: var(--ui-body);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-task-progress--open b {
+  font-weight: 600;
+  color: var(--ui-heading);
+}
+
+.teacher-task-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px 6px 16px;
+  border-top: 1px solid var(--ui-divider);
+  background: linear-gradient(180deg, #fbfcff 0%, #fff 100%);
+}
+.teacher-task-detail-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: var(--ui-touch-min);
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.teacher-task-detail-hint svg {
+  width: 12px;
+  height: 12px;
+}
+.teacher-task-share {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--brand-tint);
+  color: var(--brand-blue);
+  font-size: 12px;
+  font-weight: 600;
+}
+.teacher-task-share::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+.teacher-task-share svg {
+  width: 14px;
+  height: 14px;
+}
+.teacher-task-share:active {
+  background: var(--ui-info-fill);
+}
+
+.teacher-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ui-canvas);
+  color: var(--ui-body);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.teacher-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.teacher-pill[data-tone="info"] {
+  background: var(--ui-info-fill);
+  color: var(--ui-info-ink);
+}
+.teacher-pill[data-tone="success"] {
+  background: var(--ui-success-fill);
+  color: var(--ui-success-ink);
+}
+.teacher-pill[data-tone="warning"] {
+  background: var(--ui-warning-fill);
+  color: var(--ui-warning-ink);
+}
+.teacher-pill[data-tone="danger"] {
+  background: var(--ui-danger-fill);
+  color: var(--ui-danger-ink);
+}
+.teacher-pill[data-tone="muted"] {
+  background: var(--ui-canvas);
+  color: var(--ui-muted);
+}
+
+.teacher-empty {
+  margin: 24px 0;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ui-muted);
+}
+.teacher-empty p {
+  margin: 0;
+}
+.teacher-empty-reset {
+  margin-top: 10px;
+  min-height: var(--ui-touch-min);
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--brand-tint);
+  color: var(--brand-blue);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* 三级页：淡蓝顶洗任务汇总卡 + 4 色语义统计格 + 白底搜索条 + 姓氏头像学生行 */
+.teacher-overview-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--ui-card-radius);
+  background: linear-gradient(180deg, #f5f9ff 0%, #fff 46%);
+  box-shadow: var(--ui-card-shadow);
+}
+.teacher-overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.teacher-overview-head strong {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ui-heading);
+  min-width: 0;
+}
+.teacher-task-sub {
+  margin: -4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.teacher-metric {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  min-height: 62px;
+  padding: 8px 2px;
+  border-radius: 12px;
+  background: var(--ui-canvas);
+  text-align: center;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+.teacher-metric[data-tone="success"] {
+  background: var(--ui-success-fill);
+}
+.teacher-metric[data-tone="info"] {
+  background: var(--ui-info-fill);
+}
+.teacher-metric[data-tone="warning"] {
+  background: var(--ui-warning-fill);
+}
+.teacher-metric[data-tone="danger"] {
+  background: var(--ui-danger-fill);
+}
+.teacher-metric[data-active="true"] {
+  background: var(--brand-tint);
+  box-shadow: inset 0 0 0 1.5px var(--brand-blue);
+}
+.teacher-metric-value {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ui-heading);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-metric[data-tone="success"] .teacher-metric-value {
+  color: var(--ui-success-ink);
+}
+.teacher-metric[data-tone="info"] .teacher-metric-value {
+  color: var(--ui-info-ink);
+}
+.teacher-metric[data-tone="warning"] .teacher-metric-value {
+  color: var(--ui-warning-ink);
+}
+.teacher-metric[data-tone="danger"] .teacher-metric-value {
+  color: var(--ui-danger-ink);
+}
+.teacher-metric[data-active="true"] .teacher-metric-value,
+.teacher-metric[data-active="true"] .teacher-metric-label {
+  color: var(--brand-blue);
+}
+.teacher-metric--clickable:active {
+  filter: brightness(0.95);
+}
+.teacher-metric-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ui-body);
+}
+.teacher-metric-chevron {
+  width: 10px;
+  height: 10px;
+  opacity: 0.65;
+}
+.teacher-share-soft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--brand-tint);
+  color: var(--brand-blue);
+  font-size: 14px;
+  font-weight: 600;
+}
+.teacher-share-soft svg {
+  width: 16px;
+  height: 16px;
+}
+.teacher-share-soft:active {
+  background: var(--ui-info-fill);
+}
+
+.teacher-search-card,
+.teacher-trend-card,
+.teacher-info-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--ui-card-radius);
+  background: var(--surface, #fff);
+  box-shadow: var(--ui-card-shadow);
+}
+.teacher-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.teacher-card-head h2 {
+  margin: 0;
+  font-size: var(--ui-section-title);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ui-heading);
+}
+.teacher-search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--ui-input-fill);
+  border: 1px solid var(--ui-border-subtle);
+  color: var(--ui-muted);
+  font-size: 14px;
+  text-align: left;
+}
+.teacher-search-trigger:active {
+  background: var(--brand-tint);
+  border-color: var(--ui-selection-border);
+  color: var(--brand-blue);
+}
+.teacher-search-trigger-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.teacher-search-scopes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -2px;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+.teacher-scope-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ui-canvas);
+  color: var(--ui-body);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.teacher-search-results {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-divider);
+}
+.teacher-filters--inset {
+  margin-inline: -16px;
+  padding-inline: 16px;
+}
+.teacher-filters--sheet {
+  margin-inline: -20px;
+  padding-inline: 20px;
+}
+.teacher-student-list--embedded {
+  box-shadow: inset 0 0 0 1px var(--ui-divider);
+}
+.teacher-empty--compact {
+  margin: 10px 0 4px;
+}
+.teacher-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 2px;
+  font-size: 12px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-result-limit-note {
+  margin: -4px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ui-warning-fill);
+  color: var(--ui-warning-ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* F3 近 7 日采集趋势柱状图 */
+.teacher-trend-total {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--brand-tint);
+  color: var(--brand-blue);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.teacher-trend-empty {
+  margin: 0;
+  padding: 16px 0 6px;
+  font-size: 13px;
+  color: var(--ui-muted);
+  text-align: center;
+}
+.teacher-trend-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-items: end;
+  padding-top: 6px;
+}
+.teacher-trend-col {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.teacher-trend-num {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ui-body);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-trend-bar-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: 74px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, transparent 0%, #f5f8fe 100%);
+}
+.teacher-trend-bar {
+  display: block;
+  width: 16px;
+  min-height: 8px;
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(180deg, #a7c7ff 0%, #d4e4ff 100%);
+  transition: height 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.teacher-trend-bar[data-peak="true"] {
+  background: linear-gradient(180deg, var(--brand-blue) 0%, #4b87ff 100%);
+  box-shadow: 0 4px 10px -4px rgb(0 50 255 / 45%);
+}
+.teacher-trend-day {
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 采集名单 / 查询上滑抽屉：固定屏幕 90% 高度，顶部筛选固定，列表独立滚动并支持上拉加载与返回顶部 */
+.teacher-roster-sheet {
+  height: 90%;
+  max-height: 90%;
+}
+.teacher-empty--search-wait {
+  margin: 44px 0 0;
+  color: var(--ui-muted);
+}
+.teacher-roster-sheet .ui-sheet-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.teacher-roster-sheet .ui-sheet-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: 12px;
+  padding-bottom: 0;
+}
+.teacher-roster-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.teacher-roster-controls {
+  flex: none;
+  display: grid;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+.teacher-roster-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-bottom: calc(var(--device-nav-bottom, 29px) + 24px);
+}
+.teacher-roster-scroll::-webkit-scrollbar {
+  display: none;
+}
+.teacher-roster-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 0 4px;
+}
+.teacher-roster-status {
+  font-size: 12px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-roster-more {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--ui-canvas);
+  color: var(--brand-blue);
+  font-size: 12px;
+  font-weight: 500;
+}
+.teacher-roster-more:active {
+  background: var(--brand-tint);
+}
+.teacher-roster-top {
+  position: absolute;
+  inset-inline-end: 2px;
+  inset-block-end: calc(var(--device-nav-bottom, 29px) + 12px);
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 94%);
+  color: var(--ui-heading);
+  box-shadow: 0 6px 18px rgb(32 56 88 / 18%), inset 0 0 0 1px var(--ui-border-subtle);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.teacher-roster-top svg {
+  width: 18px;
+  height: 18px;
+}
+.teacher-roster-top:active {
+  background: var(--brand-tint);
+  color: var(--brand-blue);
+}
+
+/* 搜索条：在白卡与抽屉内用淡蓝灰底槽，聚焦切纯白配单层品牌蓝光环 */
+.teacher-search {
+  position: relative;
+}
+.teacher-search-icon {
+  position: absolute;
+  inset-inline-start: 13px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--ui-muted);
+  pointer-events: none;
+}
+.teacher-search .teacher-search-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 42px 0 36px;
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--ui-border-subtle);
+  box-shadow: 0 2px 6px rgb(32 56 88 / 4%);
+  font-size: 14px;
+  color: var(--ui-heading);
+}
+.teacher-search .teacher-search-input::placeholder {
+  color: var(--ui-muted);
+}
+.teacher-search .teacher-search-input--card {
+  height: 44px;
+  background: var(--ui-input-fill);
+  border: 1px solid var(--ui-border-subtle);
+  box-shadow: none;
+}
+.teacher-search .teacher-search-input:focus {
+  border-color: var(--brand-blue);
+  background: var(--surface, #fff);
+  box-shadow: 0 0 0 3px rgb(0 50 255 / 12%);
+}
+.teacher-search .teacher-search-input:focus-visible {
+  outline: none;
+}
+.teacher-search .teacher-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.teacher-search-clear {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: var(--ui-touch-min);
+  height: var(--ui-touch-min);
+  border-radius: 50%;
+  color: var(--ui-muted);
+}
+.teacher-search-clear svg {
+  width: 15px;
+  height: 15px;
+}
+
+.teacher-student-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--ui-card-radius);
+  background: var(--surface, #fff);
+  box-shadow: var(--ui-card-shadow);
+  overflow: hidden;
+}
+.teacher-student-list > li + li .teacher-student-row {
+  border-top: 1px solid var(--ui-divider);
+}
+.teacher-student-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 60px;
+  padding: 11px 14px;
+  text-align: left;
+}
+.teacher-student-row:active {
+  background: var(--ui-row-press-fill);
+}
+.teacher-student-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ui-canvas);
+  color: var(--ui-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+.teacher-student-avatar[data-tone="success"] {
+  background: var(--ui-success-fill);
+  color: var(--ui-success-ink);
+}
+.teacher-student-avatar[data-tone="info"] {
+  background: var(--ui-info-fill);
+  color: var(--ui-info-ink);
+}
+.teacher-student-avatar[data-tone="warning"] {
+  background: var(--ui-warning-fill);
+  color: var(--ui-warning-ink);
+}
+.teacher-student-avatar[data-tone="danger"] {
+  background: var(--ui-danger-fill);
+  color: var(--ui-danger-ink);
+}
+.teacher-student-copy {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.teacher-student-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ui-heading);
+}
+.teacher-student-copy small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-row-chevron {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: #9bacbf;
+}
+.teacher-footnote {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ui-muted);
+  text-align: center;
+}
+
+/* 切换机构抽屉 */
+.teacher-org-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.teacher-org-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ui-canvas);
+  text-align: left;
+}
+.teacher-org-row[aria-pressed="true"] {
+  background: var(--brand-tint);
+  box-shadow: inset 0 0 0 1px var(--ui-selection-border);
+}
+.teacher-org-copy {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.teacher-org-copy strong {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ui-heading);
+}
+.teacher-org-copy small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ui-muted);
+}
+.teacher-org-check {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--brand-blue);
+}
+
+/* 采集二维码抽屉 */
+.teacher-qr-task {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ui-heading);
+  text-align: center;
+}
+.teacher-qr-card {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  border-radius: var(--ui-card-radius);
+  background: var(--ui-canvas);
+  box-shadow: inset 0 0 0 1px var(--ui-border-subtle);
+}
+.teacher-qr-card img {
+  display: block;
+  width: 204px;
+  height: 204px;
+  border-radius: 12px;
+  background: #fff;
+}
+.teacher-qr-tip {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ui-muted);
+  text-align: center;
+}
+.teacher-qr-link {
+  width: 100%;
+  margin-top: 12px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+/* 学生采集详情抽屉：已完成状态沿用知拍 108×151 左图右资料一屏看完 */
+.teacher-student-detail {
+  display: grid;
+  gap: 14px;
+}
+.teacher-student-profile {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.teacher-photo-thumb {
+  position: relative;
+  flex: none;
+  width: 108px;
+  aspect-ratio: 5 / 7;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ui-canvas);
+  box-shadow: 0 2px 10px rgb(32 56 88 / 12%), inset 0 0 0 1px rgb(32 56 88 / 8%);
+}
+.teacher-photo-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.teacher-photo-thumb--placeholder {
+  background: #edf2fa;
+  box-shadow: inset 0 0 0 1px var(--ui-border-subtle);
+}
+.teacher-photo-thumb--placeholder img {
+  object-fit: cover;
+  opacity: 0.9;
+}
+.teacher-photo-zoom {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding: 4px 6px;
+  background: rgb(23 25 29 / 64%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+}
+.teacher-photo-zoom--muted {
+  background: rgb(32 56 88 / 58%);
+}
+.teacher-student-summary {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+.teacher-student-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.teacher-student-head strong {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ui-heading);
+}
+.teacher-info-compact {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+.teacher-info-compact > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.teacher-info-compact dt {
+  flex: none;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ui-muted);
+}
+.teacher-info-compact dd {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ui-heading);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.teacher-photo-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ui-success-fill);
+  color: var(--ui-success-ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.teacher-photo-note svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.teacher-state-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ui-info-fill);
+  color: var(--ui-info-ink);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.teacher-state-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ui-canvas);
+}
+.teacher-state-card strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-body);
+}
+.teacher-state-card p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ui-heading);
+  overflow-wrap: anywhere;
+}
+.teacher-state-card[data-tone="warning"] {
+  background: var(--ui-warning-fill);
+}
+.teacher-state-card[data-tone="warning"] strong,
+.teacher-state-card[data-tone="warning"] p {
+  color: var(--ui-warning-ink);
+}
+.teacher-state-card[data-tone="danger"] {
+  background: var(--ui-danger-fill);
+}
+.teacher-state-card[data-tone="danger"] strong,
+.teacher-state-card[data-tone="danger"] p {
+  color: var(--ui-danger-ink);
+}
+.teacher-info-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.teacher-info-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ui-divider);
+}
+.teacher-info-list > div:last-child {
+  border-bottom: none;
+}
+.teacher-info-list dt {
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.teacher-info-list dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 要求重拍确认弹窗 */
+.teacher-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ui-layer-confirmation);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--ui-overlay-scrim);
+}
+.teacher-confirm {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 332px;
+  padding: 20px 18px 18px;
+  border-radius: var(--ui-card-radius);
+  background: var(--surface, #fff);
+  box-shadow: 0 18px 40px rgb(16 26 42 / 24%);
+}
+.teacher-confirm h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ui-heading);
+  text-align: center;
+}
+.teacher-confirm > p {
+  margin: -4px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ui-muted);
+  text-align: center;
+}
+.teacher-preset-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.teacher-preset {
+  position: relative;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--ui-canvas);
+  color: var(--ui-body);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: inset 0 0 0 1px var(--ui-border-subtle);
+}
+.teacher-preset::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+.teacher-preset[aria-pressed="true"] {
+  background: var(--brand-tint);
+  color: var(--brand-blue);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1.5px var(--brand-blue);
+}
+.teacher-confirm .teacher-reason-input {
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ui-border-subtle);
+  background: var(--ui-input-fill);
+  resize: none;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ui-heading);
+}
+.teacher-confirm .teacher-reason-input::placeholder {
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+.teacher-confirm .teacher-reason-input:focus {
+  border-color: var(--brand-blue);
+  background: var(--surface, #fff);
+}
+.teacher-reason-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+}
+.teacher-reason-meta .ui-field-error {
+  margin: 0;
+  flex: 1;
+  min-height: 16px;
+  font-size: 12px;
+}
+.teacher-reason-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.teacher-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 2px;
+}
+.teacher-confirm-actions button {
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.teacher-confirm-actions .my-secondary {
+  margin-top: 0;
+}
+
+/* 深色成片大图查看层 */
+.teacher-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ui-layer-viewer);
+  display: grid;
+  place-items: center;
+  padding: calc(var(--device-status-height, env(safe-area-inset-top, 0px)) + 64px)
+    20px calc(var(--device-nav-bottom, 29px) + 20px);
+  background: #17191d;
+}
+.teacher-viewer img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.teacher-viewer-close {
+  position: absolute;
+  inset-block-start: calc(
+    var(--device-status-height, env(safe-area-inset-top, 0px)) + 12px
+  );
+  inset-inline-end: 12px;
+  display: grid;
+  place-items: center;
+  width: var(--ui-touch-min);
+  height: var(--ui-touch-min);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}
+.teacher-viewer-close svg {
+  width: 20px;
+  height: 20px;
+}
+
+.teacher-page :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teacher-progress-fill,
+  .teacher-metric,
+  .teacher-hero-ring-fill {
+    transition: none;
+  }
+}

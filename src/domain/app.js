@@ -211,7 +211,11 @@ registerController("phoneDemo", () => ({
       ? query.get("camera")
       : "capture";
     this.supportSearching = this.page==="support" && query.get("view")==="search";
-    this.myView = query.get("my") === "share" ? "share" : "overview";
+    this.myView = ["share", "teacher", "teacher-task"].includes(
+      query.get("my"),
+    )
+      ? query.get("my")
+      : "overview";
     this.albumView =
       query.get("photo") && this.page === "album" ? "detail" : "library";
     if (this.page === "home" && this.returnFocusToHomeBell) {

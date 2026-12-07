@@ -3,6 +3,7 @@ import React from "react";
 import MySupportSheet from "../components/MySupportSheet.jsx";
 import SharePage from "../components/SharePage.jsx";
 import MyOverview from "../components/MyOverview.jsx";
+import TeacherWorkbench from "../components/TeacherWorkbench.jsx";
 import { Controller, View, Repeat } from "../runtime/components.jsx";
 export default function MyPage({ scope, args = [] }) {
   return (
@@ -32,6 +33,7 @@ export default function MyPage({ scope, args = [] }) {
         >
           <MyOverview scope={s} />
           <SharePage scope={s} />
+          <TeacherWorkbench scope={s} />
             <SheetFrame opened={s.$store.myUi.opened} target="#my-modal-layer"
               id="my-dialog-title" className={s.panel === "feedback" ? "my-sheet feedback-sheet" : "my-sheet"}
               onClose={() => s.closePanel()} dialogRef={(node) => { s.$refs.dialog = node; }}>

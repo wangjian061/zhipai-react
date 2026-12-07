@@ -41,38 +41,84 @@ import {
 } from "../domain/album-spaces.js";
 
 const tabs = [
-  ["mine", "我的照片", "#i-nav-album"],
-  ["family", "家人照片", "#i-users"],
-  ["documents", "证件照片", "#i-collection-id"],
+  ["mine", "我的照片"],
+  ["family", "家人照片"],
+  ["documents", "证件照片"],
 ];
 export function AlbumTabs({ space = "mine" }) {
+  const activeIndex = Math.max(
+    0,
+    tabs.findIndex(([id]) => id === space),
+  );
   return (
-    <nav className="album-tab-card album-space-tabs" aria-label="相册分类">
-      {tabs.map(([id, label, icon]) => (
+    <nav
+      className="album-tab-card album-space-tabs"
+      aria-label="相册分类"
+      style={{ "--active-tab": activeIndex }}
+    >
+      <span className="album-space-indicator" aria-hidden="true" />
+      {tabs.map(([id, label]) => (
         <button
           key={id}
           type="button"
           aria-current={space === id ? "page" : undefined}
           onClick={() => navigateArchive(archivePath(id), true)}
         >
-          <svg aria-hidden="true" focusable="false">
-            <use href={icon} />
-          </svg>
           <span>{label}</span>
         </button>
       ))}
     </nav>
   );
 }
-export function AlbumLibraryCard({ title, actions, children }) {
+export function AlbumLibraryCard({ title, managing = false, actions, children }) {
   return (
-    <section className="album-library-card" aria-labelledby="album-library-title">
+    <section
+      className="album-library-card"
+      data-managing={managing || undefined}
+      aria-labelledby="album-library-title"
+    >
       <header className="album-library-toolbar">
         <h2 id="album-library-title">{title}</h2>
         {actions && <div className="album-library-actions">{actions}</div>}
       </header>
       {children}
     </section>
+  );
+}
+export function AlbumEmptyState({
+  icon = "#i-nav-album",
+  title,
+  description,
+  actionLabel,
+  actionIcon,
+  onAction,
+  disabled = false,
+}) {
+  return (
+    <div className="album-empty-card">
+      <span className="album-empty-icon" aria-hidden="true">
+        <svg>
+          <use href={icon} />
+        </svg>
+      </span>
+      <h3>{title}</h3>
+      {description && <p>{description}</p>}
+      {actionLabel && onAction && (
+        <button
+          type="button"
+          className="album-empty-cta"
+          disabled={disabled}
+          onClick={onAction}
+        >
+          {actionIcon && (
+            <svg aria-hidden="true">
+              <use href={actionIcon} />
+            </svg>
+          )}
+          <span>{actionLabel}</span>
+        </button>
+      )}
+    </div>
   );
 }
 export function AlbumDate({ photo }) {
@@ -489,13 +535,35 @@ export default function AlbumSpaces({ owner, space, search, scope }) {
       {error}
     </p>
   );
-  const title = family ? "家人相册" : "证件照片";
+  const docAlbums = !family && data ? documentAlbums(data) : [];
+  const docGroupCount = docAlbums.reduce(
+    (sum, entry) => sum + (entry.groups?.length || 0),
+    0,
+  );
+  const title = !owner
+    ? family
+      ? "家人相册"
+      : "证件档案"
+    : !data
+      ? "正在读取…"
+      : family
+        ? data.members.length
+          ? `共 ${data.members.length} 位家人`
+          : "尚未添加家人"
+        : docGroupCount
+          ? `共 ${docAlbums.length} 本相册 · ${docGroupCount} 份证件`
+          : docAlbums.length
+            ? `共 ${docAlbums.length} 本证件相册`
+            : "暂无证件相册";
   if (!owner || !data) {
     const content = !owner ? (
-      <>
-        <Empty>登录后查看{family ? "家人照片" : "证件照片"}</Empty>
-        <button className="tool-primary" onClick={() => accountRoute("welcome", base)}>登录 / 注册</button>
-      </>
+      <AlbumEmptyState
+        icon={family ? "#i-users" : "#i-collection-id"}
+        title={family ? "登录后查看家人照片" : "登录后查看证件照片"}
+        description="登录账号后即可安全整理和随时取用"
+        actionLabel="登录 / 注册"
+        onAction={() => accountRoute("welcome", base)}
+      />
     ) : error ? (
       <>
         {err}
@@ -537,7 +605,17 @@ export default function AlbumSpaces({ owner, space, search, scope }) {
           lastOpenedPhoto.current = null;
           go({ member: id });
         }} />
-      ) : <Empty>点「管理」添加家人，为对方建立照片相册。</Empty>) : (
+      ) : (
+        <AlbumEmptyState
+          icon="#i-users"
+          title="还没有家人相册"
+          description="为家人建个专属相册，随时整理取用"
+          actionLabel="添加家人"
+          actionIcon="#i-plus"
+          disabled={busy}
+          onAction={() => openSheet("member")}
+        />
+      )) : (
         <DocumentAlbums owner={owner} data={data} search={search}
           managementOpen={memberManagement} busy={busy} error={error} save={save}
           clearError={() => setError("")} renderLibrary={renderLibrary} />

@@ -179,16 +179,13 @@ test("personal center shows six real photos then an ordinary orders item, retain
       openOrders: noop,
     },
   });
-  assert.equal(byClass(nodes, "my-photo-line").length, 1, "the manual strip does not repeat the photos");
-  assert.equal(
-    byClass(nodes, "my-photo-line")[0].children.filter(
-      (n) => n.name === "button",
-    ).length,
-    6,
-  );
-  assert.equal(byClass(nodes, "my-order-entry").length, 1);
-  assert.match(text, /我的照片进入相册我的订单/);
-  assert.ok(html.indexOf("my-photos-strip") < html.indexOf("my-order-entry"));
+  assert.equal(byClass(nodes, "my-photo-card").length, 1, "Visual 1 showcase renders a single frosted card");
+  assert.equal(byClass(nodes, "my-photo-dot").length, 6, "multi-photo vertical carousel renders up to 6 recent dots");
+  assert.ok(text.includes("冲印这张"));
+  assert.ok(text.includes("换装"));
+  assert.ok(text.includes("更多"));
+  assert.ok(text.includes("我的订单"));
+  assert.ok(html.indexOf("my-photo-card") < html.indexOf("我的订单"));
 });
 test("unreadable photo guard disables all nine shared services together", () => {
   const { nodes, text } = render("PhotoOperations", {

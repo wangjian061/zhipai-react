@@ -223,8 +223,8 @@ test("clicking letterbox blank closes the viewer, actual photo content does not"
 test("the existing library opens on My; private spaces offer sign-in without rendering that grid", () => {
   const mine=renderPage(makeState());
   for(const label of ["我的照片","家人照片","证件照片"]) assert.ok(mine.includes(label));
-  assert.match(mine, /<nav class="album-tab-card album-space-tabs"[^>]*>.*<\/nav><section class="album-library-card"/);
-  assert.match(mine, /<h2 id="album-library-title">我的照片<\/h2><div class="album-library-actions"><button[^>]*>管理/);
+  assert.match(mine, /<nav class="album-tab-card album-space-tabs"[^>]*>.*album-space-indicator.*<\/nav><section class="album-library-card"/);
+  assert.match(mine, /<h2 id="album-library-title">共 1 张照片<\/h2><div class="album-library-actions"><button[^>]*>管理/);
   const managing = renderPage(makeState({ managing: true, selected: [photo.id] }));
   assert.doesNotMatch(managing, /album-tab-card/);
   assert.match(managing, /已选择 1 张.*取消全选.*取消/);
@@ -385,7 +385,7 @@ test("family photos use a task page and keep the established single-photo sheet"
     return renderToStaticMarkup(React.createElement(Component,{scope:{},owner:"owner",space:"family",search:"?space=family"+(withMember?"&member=member":"")+suffix}));
   };
   const member = draw([photo]);
-  assert.match(member, /家人相册/);
+  assert.match(member, /共 1 位家人/);
   assert.doesNotMatch(member, /class="archive-folder-document"/);
   assert.match(member, /class="archive-folder-grid"/);
   assert.equal((member.match(/class="archive-folder-tile"/g) || []).length, 1);

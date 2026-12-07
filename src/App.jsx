@@ -299,6 +299,22 @@ export default function App() {
           <View as="symbol" scope={s} id="i-book" viewBox="0 0 24 24">
             <View as="path" scope={s} d="M5 3h14v18H5zM9 3v9l3-2 3 2V3"></View>
           </View>
+          <View as="symbol" scope={s} id="i-workbench" viewBox="0 0 24 24">
+            <View
+              as="rect"
+              scope={s}
+              x="3"
+              y="7"
+              width="18"
+              height="13"
+              rx="3"
+            ></View>
+            <View
+              as="path"
+              scope={s}
+              d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12.5h18"
+            ></View>
+          </View>
           <View as="symbol" scope={s} id="i-feedback" viewBox="0 0 24 24">
             <View
               as="path"

@@ -1,5 +1,6 @@
 import AlbumSpaces, {
   AlbumDate,
+  AlbumEmptyState,
   AlbumLibraryCard,
   AlbumTabs,
 } from "../components/AlbumSpaces.jsx";
@@ -38,11 +39,12 @@ export default function AlbumPage({ scope, args = [] }) {
                 as="p"
                 scope={s}
                 className="brand-page-caption"
-                show={s.space === "mine"}
                 text={
-                  s.store.ready
-                    ? "已保存 " + s.photos.length + " 张照片"
-                    : "照片库"
+                  s.space === "family"
+                    ? "按家人整理留念照片"
+                    : s.space === "documents"
+                      ? "证件电子档案随时取用"
+                      : "个人证件照与成片库"
                 }
               />
               <span className="brand-page-mascot">
@@ -96,7 +98,14 @@ export default function AlbumPage({ scope, args = [] }) {
                 />
               ) : (
                 <AlbumLibraryCard
-                  title={s.managing ? "已选择 " + s.selected.length + " 张" : "我的照片"}
+                  managing={s.managing}
+                  title={
+                    s.managing
+                      ? "已选择 " + s.selected.length + " 张"
+                      : s.store.ready
+                        ? "共 " + s.photos.length + " 张照片"
+                        : "正在读取照片…"
+                  }
                   actions={
                     s.managing ? (
                       <>
@@ -185,29 +194,17 @@ export default function AlbumPage({ scope, args = [] }) {
                         {"正在读取照片…"}
                       </View>
                     </View>
-                    <View
-                      as="div"
-                      scope={s}
-                      className="album-empty-card"
-                      show={s.store.ready && !s.photos.length}
-                    >
-                      <View
-                        as="span"
-                        scope={s}
-                        className="album-empty-icon"
-                        aria-hidden="true"
-                      >
-                        <View as="svg" scope={s}>
-                          <View as="use" scope={s} href="#i-nav-album"></View>
-                        </View>
-                      </View>
-                      <View as="h2" scope={s}>
-                        {"还没有照片"}
-                      </View>
-                      <View as="p" scope={s}>
-                        {"拍摄制作后，照片会保存在这里"}
-                      </View>
-                    </View>
+                    {s.store.ready && !s.photos.length && (
+                      <AlbumEmptyState
+                        icon="#i-nav-album"
+                        title="还没有照片"
+                        description="拍好的证件照和成片都会保存在这里"
+                        actionLabel={!s.managing ? "去拍一张" : undefined}
+                        actionIcon="#i-camera"
+                        disabled={s.disabled || s.downloading}
+                        onAction={() => s.capturePhoto()}
+                      />
+                    )}
                     <View
                       as="div"
                       scope={s}
@@ -315,35 +312,6 @@ export default function AlbumPage({ scope, args = [] }) {
                           </>
                         )}
                       </Repeat>
-                    </View>
-                    <View
-                      as="footer"
-                      scope={s}
-                      className="album-create-footer"
-                      show={s.store.ready && !s.managing && !s.photos.length}
-                    >
-                      <View
-                        as="button"
-                        scope={s}
-                        disabled={s.disabled || s.downloading}
-                        events={[
-                          {
-                            type: "click",
-                            prevent: false,
-                            stop: false,
-                            self: false,
-                            passive: false,
-                            run: function (scope, $event, $el) {
-                              scope.capturePhoto();
-                            },
-                          },
-                        ]}
-                      >
-                        <View as="svg" scope={s} aria-hidden="true">
-                          <View as="use" scope={s} href="#i-camera"></View>
-                        </View>
-                        {"立即拍摄"}
-                      </View>
                     </View>
                   </View>
                 </AlbumLibraryCard>
