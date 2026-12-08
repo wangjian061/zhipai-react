@@ -12,12 +12,17 @@ export default function CollectionAnnouncement({ scope: s }) {
             <p className="collection-announcement-meta">
               {n.type === "project" ? "项目通知" : "系统通知"}
             </p>
-            <h2>{n.title}</h2>
+            <h2 data-i18n-dynamic="true">{n.title}</h2>
             <p className="collection-announcement-meta">
-              {n.projectName || "知拍"} · {n.time}
+              <span data-i18n-dynamic={n.projectName ? "true" : undefined}>
+                {n.projectName || "知拍"}
+              </span>{" "}
+              · {n.time}
             </p>
             {n.body.split("\n\n").map((text, i) => (
-              <p key={i}>{text}</p>
+              <p key={i} data-i18n-dynamic="true">
+                {text}
+              </p>
             ))}
           </article>
           {n.projectId && (

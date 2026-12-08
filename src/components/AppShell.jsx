@@ -1,5 +1,6 @@
 import CollectionMessageReminder from "./CollectionMessageReminder.jsx";
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { createPhoneLocaleTranslator } from "../runtime/locale-dom.js";
 import { Controller, View, Repeat, Portal } from "../runtime/components.jsx";
 import HomePage from "../pages/HomePage.jsx";
 import SpecificationsPage from "../pages/SpecificationsPage.jsx";
@@ -24,10 +25,31 @@ import ScenarioHost from "../workbench/ScenarioHost.jsx";
 import { FeedbackToast } from "./Feedback.jsx";
 import { PaymentAccountPrompt, PaymentHandoffScreen, PaymentReturnWatcher } from "./PaymentHandoff.jsx";
 import { paymentReturnAccess } from "../domain/payment-handoff.js";
+function PhoneLocaleBridge({ locale }) {
+  const anchorRef = useRef(null);
+  const translatorRef = useRef(null);
+  useEffect(() => {
+    const node = anchorRef.current?.closest(".phone");
+    if (!node || typeof MutationObserver !== "function") return;
+    const translator = createPhoneLocaleTranslator(node);
+    translatorRef.current = translator;
+    translator.sync(locale);
+    return () => {
+      translator.disconnect();
+      translatorRef.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    translatorRef.current?.sync(locale);
+  }, [locale]);
+  return <span ref={anchorRef} hidden aria-hidden="true" />;
+}
+
 export default function AppShell({ scope, args = [] }) {
   return (
     <Controller name="phoneDemo" args={args}>
       {(s) => {
+        const locale = s.$store.i18n?.locale || "zh-CN";
         const owner = s.$store.account.session?.phone;
         const checkout = s.$store.paymentHandoff?.current;
         const externalPreview = checkout?.owner === owner ? checkout : null;
@@ -42,6 +64,7 @@ export default function AppShell({ scope, args = [] }) {
           scope={s}
           scopeRoot
           className="phone"
+          data-locale={locale}
           data-page={s.page}
           data-album-view={s.albumView}
           data-album-managing={s.albumManaging}
@@ -53,6 +76,7 @@ export default function AppShell({ scope, args = [] }) {
           data-print-preview={s.$store.printUi.preview}
         >
           <View as="div" scope={s} className="screen">
+            <PhoneLocaleBridge locale={locale} />
             <NativePhoneChrome />
             <CollectionMessageReminder />
             <View

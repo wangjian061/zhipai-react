@@ -65,7 +65,7 @@ export default function CollectionNotifications({ scope: s }) {
                 </span>
                 <span className="collection-notification-copy">
                   <span className="collection-notification-title">
-                    <strong>{n.title}</strong>
+                    <strong data-i18n-dynamic="true">{n.title}</strong>
                     {n.read === false && (
                       <span
                         className="collection-message-unread"
@@ -75,11 +75,17 @@ export default function CollectionNotifications({ scope: s }) {
                     )}
                     <time>{n.time}</time>
                   </span>
-                  <span className="collection-notification-project">
+                  <span
+                    className="collection-notification-project"
+                    data-i18n-dynamic={n.projectName ? "true" : undefined}
+                  >
                     {n.projectName ||
                       (n.type === "system" ? "系统通知" : "项目通知")}
                   </span>
-                  <span className="collection-notification-description">
+                  <span
+                    className="collection-notification-description"
+                    data-i18n-dynamic="true"
+                  >
                     {n.text}
                   </span>
                 </span>

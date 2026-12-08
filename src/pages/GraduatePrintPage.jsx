@@ -171,7 +171,7 @@ export function GraduatePrintScreen({ s }) {
         {stage === "work" && (s.photos.length > 0 || missing) && <div className="graduate-counts" data-missing={missing}>
           <strong>已选 {s.photos.length} 张 · 待裁 {s.waiting.length} 张</strong>
           {s.quote ? <strong className="ui-price">{price(s.quote.print)}</strong> :
-            <span role={missing ? "alert" : undefined}>还差 {minimumRemaining} 张起印</span>}
+            <span role={missing ? "alert" : undefined}>{`还差 ${minimumRemaining} 张起印`}</span>}
         </div>}
         {!s.panel && s.highlight && s.cropNotice && <p role="status" className="graduate-crop-notice">{s.cropNotice}</p>}
         {!s.panel && s.error && !missing && <p role="alert" className="ui-field-error">{s.error}</p>}
@@ -203,7 +203,7 @@ export function GraduatePrintScreen({ s }) {
       busy={s.busy} onClose={close}
       footer={<div className="graduate-guest-actions">
         <button className="primary-button" type="button" disabled={s.busy} onClick={() => s.adoptGuest(true)}>
-          使用本次新选的 {s.guestDraft?.photos.length} 张照片继续
+          {`使用本次新选的 ${s.guestDraft?.photos.length} 张照片继续`}
         </button>
         <button className="ui-button-secondary" type="button" disabled={s.busy} onClick={() => s.viewGuestOrder()}>查看已有订单</button>
       </div>}>

@@ -80,9 +80,14 @@ export default function CollectionTaskDrawer({
         )}
         {s.panel === "reviewReason" && (
           <section className="collection-auth-block collection-review-content">
-            <p className="collection-review-project">{s.project.name}</p>
+            <p className="collection-review-project" data-i18n-dynamic="true">
+              {s.project.name}
+            </p>
             <h3>{s.failureReasonTitle}</h3>
-            <p className="collection-review-text">
+            <p
+              className="collection-review-text"
+              data-i18n-dynamic={s.current.reason ? "true" : undefined}
+            >
               {s.current.reason || "暂无详细原因，请联系客服核实"}
             </p>
           </section>

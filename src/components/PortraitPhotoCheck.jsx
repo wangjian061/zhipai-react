@@ -42,7 +42,7 @@ export function PortraitCheckPanel({
   const [reason, setReason] = useState("not_id");
   if (panel === "portraitOutcome")
     return (
-      <div className="ui-sheet-panel portrait-check-panel">
+      <div className="ui-sheet-panel portrait-check-panel" data-i18n-dynamic="true">
         <div className="ui-sheet-body">
           <span className="portrait-demo-label">原型演示</span>
           <h3>选择照片检查结果</h3>

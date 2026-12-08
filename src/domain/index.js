@@ -1,4 +1,5 @@
 import * as app from "./app.js";
+import * as i18n from "./i18n.js";
 import * as liquid_tabs from "./liquid-tabs.js";
 import * as support from "./support.js";
 import * as album from "./album.js";

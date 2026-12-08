@@ -45,7 +45,7 @@ export function PaymentChoices({
         <p className="checkout-destination">{paymentChannels[channel].label}</p>
       )}
       <p className="checkout-hint">支付后回到知拍查看结果。</p>
-      <label className="checkout-demo-field">
+      <label className="checkout-demo-field" data-i18n-dynamic="true">
         <span>支付演示场景</span>
         <select
           value={outcome}
@@ -82,7 +82,7 @@ export function PaymentRecovery({
       {order.status === "verifying" &&
         order.handoff?.outcome === "unknown" &&
         setResolution && (
-          <label className="checkout-demo-field">
+          <label className="checkout-demo-field" data-i18n-dynamic="true">
             <span>原型查款结果</span>
             <select
               value={resolution}
@@ -120,11 +120,11 @@ export function PaymentHandoffScreen({ checkout }) {
         </button>
       }
     >
-      <p className="checkout-hint">原型演示，本次不会实际扣款。</p>
+      <p className="checkout-hint" data-i18n-dynamic="true">原型演示，本次不会实际扣款。</p>
       <p className="checkout-cashier-amount">
         <span className="ui-price">¥{(checkout.amount / 100).toFixed(2)}</span>
       </p>
-      <p className="checkout-cashier-status">
+      <p className="checkout-cashier-status" data-i18n-dynamic="true">
         {paymentScenarios.find(([value]) => value === attempt.outcome)?.[1]}
       </p>
     </SharedSheet>

@@ -2,14 +2,26 @@
 .phone[data-page="my"][data-my-view="share"] .pages{bottom:0}
 .device-fit .phone[data-page="my"][data-my-view="share"] .my-page{height:100%;padding:0;overflow:hidden;background:radial-gradient(ellipse at 85% 12%,#dcecff,transparent 60%),#f5f8fd}
 .share-page{height:100%;display:flex;flex-direction:column;padding-top:var(--device-status-height,62px);color:var(--ui-heading)}
-.share-header{height:60px;flex:none;display:flex;align-items:center;justify-content:center;position:relative}
+.share-header{height:52px;flex:none;display:flex;align-items:center;justify-content:center;position:relative}
 .share-header h1{font-size:18px;font-weight:600;line-height:1.4}
 .share-header>button{position:absolute;left:20px;width:44px;height:44px;background:#ffffffdc;border-radius:50%;display:grid;place-items:center}
 .share-header svg{width:21px;height:21px}
-.share-preview-area{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 24px 20px;display:flex;flex-direction:column;align-items:center}
-.share-poster{width:100%;max-width:304px;flex:none;border-radius:16px;overflow:hidden;background:#eaf3ff;box-shadow:0 3px 10px #29496b08,0 12px 28px -16px #29496b25}
-.share-poster>svg{display:block;width:100%;height:auto;stroke:none}
-.share-caption,.share-loading{font-size:12px;color:var(--ui-muted);line-height:1.6;text-align:center;margin:14px 0 0}
+.share-preview-area{flex:1;min-height:0;overflow:hidden;padding:4px 0 10px;display:flex;flex-direction:column;align-items:center}
+.share-poster-switch{flex:none;margin:0 0 6px}
+.share-poster-switch .ui-segmented-control span{min-width:74px;padding:0 14px;font-size:13px;white-space:nowrap}
+.share-poster-stage{flex:1;min-height:0;width:100%;container-type:size;display:flex;align-items:center}
+.share-poster-carousel{--share-slide-width:min(304px,78cqw,calc((100cqh - 12px) * 640 / 880));width:100%;height:100%;display:flex;align-items:center;gap:14px;padding:6px calc((100% - var(--share-slide-width)) / 2);overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.share-poster-carousel::-webkit-scrollbar{display:none}
+.share-poster-slide{flex:0 0 var(--share-slide-width);width:var(--share-slide-width);scroll-snap-align:center;scroll-snap-stop:always;transition:transform 220ms var(--ease,cubic-bezier(.22,1,.36,1)),opacity 220ms ease}
+.share-poster-slide[data-active="false"]{transform:scale(.94);opacity:.72;cursor:pointer}
+.share-poster-slide[data-active="true"]{transform:scale(1);opacity:1}
+.share-poster{width:100%;aspect-ratio:640 / 880;flex:none;border-radius:16px;overflow:hidden;background:#eaf3ff;box-shadow:0 3px 10px #29496b08,0 12px 28px -16px #29496b25}
+.share-poster>svg{display:block;width:100%;height:100%;stroke:none}
+.share-poster-dots{flex:none;display:flex;align-items:center;justify-content:center;gap:2px;margin-top:2px}
+.share-poster-dot{display:grid;place-items:center;min-width:28px;min-height:28px;padding:0 4px}
+.share-poster-dot>span{display:block;width:6px;height:6px;border-radius:999px;background:#c4d2e8;transition:width 180ms ease,background-color 180ms ease}
+.share-poster-dot[aria-selected="true"]>span{width:18px;background:var(--brand-blue)}
+.share-caption,.share-loading{font-size:12px;color:var(--ui-muted);line-height:1.6;text-align:center;margin:10px 24px 0}
 .share-poster-state{display:flex;align-items:center;justify-content:center;flex-direction:column;padding:32px 16px;gap:16px;font-size:14px;line-height:1.6;color:var(--ui-muted)}
 .share-poster-state button{min-height:44px;padding:0 18px;color:var(--brand-blue);background:#fff;border-radius:12px}
 .share-actions{flex:none;padding:16px 20px var(--device-nav-bottom,29px);background:#ffffffd9;border-radius:24px 24px 0 0;box-shadow:var(--ui-container-shadow);backdrop-filter:blur(20px)}
@@ -26,4 +38,4 @@
 .share-page button:focus-visible,.share-manual-link:focus-visible{outline:2px solid var(--brand-blue);outline-offset:3px}
 .share-page button{transition:opacity .16s,transform .16s}
 .share-page button:active:not(:disabled){transform:scale(.98)}
-@media(prefers-reduced-motion:reduce){.share-page button{transition:none}}
+@media(prefers-reduced-motion:reduce){.share-page button,.share-poster-slide,.share-poster-dot{transition:none}}

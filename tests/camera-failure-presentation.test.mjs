@@ -12,6 +12,12 @@ import {
   CAMERA_DETECTION_CONFIG,
   cameraDetectionItems,
 } from "../src/domain/camera-detection.js";
+import {
+  PHOTO_BACKGROUNDS,
+  PHOTO_SPECIFICATIONS,
+  specificationBackgrounds,
+  specificationDimensions,
+} from "../src/domain/photo-specifications.js";
 import { observable } from "../src/runtime/state.js";
 import { FAMILY_PORTRAIT_DEMO_MESSAGE } from "../src/domain/album-portrait.js";
 const generate = generateModule.default || generateModule;
@@ -55,8 +61,18 @@ const { ToolNavigation } = await compile("src/components/ToolNavigation.jsx", ["
 const components = await compile(
   "src/components/CameraWorkflow.jsx",
   ["CameraConfirmationPage", "CameraResultPage", "CameraWorkflowModal"],
-  { View, ToolNavigation, CameraConfirmationSettings, CameraResultVersions, ConfirmationDialog, FAMILY_PORTRAIT_DEMO_MESSAGE,
-    PaymentRecovery: () => null },
+  {
+    View,
+    ToolNavigation,
+    CameraConfirmationSettings,
+    CameraResultVersions,
+    ConfirmationDialog,
+    FAMILY_PORTRAIT_DEMO_MESSAGE,
+    specificationDimensions,
+    PhotoProcessingEffect: ({ active }) =>
+      active ? React.createElement("span", { "data-photo-scan": true }) : null,
+    PaymentRecovery: () => null,
+  },
 );
 const sheetComponents = await compile(
   "src/components/CameraTaskSheet.jsx",
@@ -68,6 +84,35 @@ const sheetComponents = await compile(
   },
 );
 Object.assign(components, sheetComponents);
+const { SharedSheet } = await compile(
+  "src/components/SharedSheet.jsx",
+  ["SharedSheet"],
+  {
+    useRef: React.useRef,
+    useEffect: React.useEffect,
+    Portal: ({ children }) => children,
+    FeedbackToast: () => null,
+  },
+);
+const { CameraSpecSheet } = await compile(
+  "src/components/CameraSpecSheet.jsx",
+  ["CameraSpecSheet"],
+  { SharedSheet, specificationBackgrounds, specificationDimensions },
+);
+const { CameraViewfinderFrame } = await compile(
+  "src/components/CameraViewfinderFrame.jsx",
+  ["CameraViewfinderFrame"],
+  { specificationDimensions },
+);
+const { CameraCaptureGuide, CAMERA_CAPTURE_GUIDE_STEPS } = await compile(
+  "src/components/CameraCaptureGuide.jsx",
+  ["CameraCaptureGuide", "CAMERA_CAPTURE_GUIDE_STEPS"],
+  {
+    useLayoutEffect: React.useLayoutEffect,
+    useRef: React.useRef,
+    useState: React.useState,
+  },
+);
 Object.assign(
   components,
   await compile(
@@ -774,4 +819,285 @@ test("family camera confirmation labels the demo and offers album save rather th
   assert.match(html, /单人检测通过（演示）/);
   assert.match(html, /<button[^>]*class="primary-button">使用这张照片/);
   assert.doesNotMatch(html, /开始制作|当前无法完成单人检测/);
+  assert.doesNotMatch(html, /camera-spec-capsule|camera-hud-color-pill/);
+});
+
+test("personal confirmation uses dark-studio HUD with spec capsule, single-row color pill and transparent dock footer", () => {
+  let openedPanel = null;
+  let pickedBg = null;
+  const s = state({
+    confirmationSizeLabel: "二寸 · 35 × 49 mm",
+    confirmationBackgroundState: {
+      colors: [
+        { value: "#438bc6", name: "蓝底", color: "#438bc6" },
+        { value: "#ffffff", name: "白底", color: "#ffffff" },
+        { value: "#d93025", name: "红底", color: "#d93025" },
+      ],
+      background: "#d93025",
+      message: "",
+    },
+    openPanel(name) {
+      openedPanel = name;
+    },
+    setConfirmationBackground(value) {
+      pickedBg = value;
+    },
+  });
+  const html = renderToStaticMarkup(
+    React.createElement(components.CameraConfirmationPage, { scope: s }),
+  );
+  assert.match(html, /class="camera-confirm camera-confirm--immersive"/);
+  assert.match(html, /class="camera-spec-capsule"[^>]*><span[^>]*>二寸 · 35 × 49 mm<\/span>/);
+  assert.match(html, /class="camera-hud-color-pill"/);
+  assert.match(html, /class="camera-hud-color-name">红底<\/span>/);
+  assert.match(html, /class="camera-stage-actions camera-confirm-actions"/);
+  assert.match(html, /class="camera-outline-button"[^>]*>重新拍摄<\/button>/);
+  assert.match(html, /class="primary-button"[^>]*>开始制作<\/button>/);
+
+  const lockedHtml = renderToStaticMarkup(
+    React.createElement(components.CameraConfirmationPage, {
+      scope: state({ collectionCapture: true }),
+    }),
+  );
+  assert.doesNotMatch(lockedHtml, /camera-spec-capsule|camera-hud-color-pill/);
+  assert.match(lockedHtml, /采集规格由项目统一设置/);
+
+  const tree = components.CameraConfirmationPage({ scope: s });
+  const header = React.Children.toArray(tree.props.children).find(
+    (node) => node.type === "header",
+  );
+  const capsule = React.Children.toArray(header.props.children).find(
+    (node) => node.props?.className === "camera-spec-capsule",
+  );
+  capsule.props.onClick();
+  assert.equal(openedPanel, "spec");
+
+  const dock = React.Children.toArray(tree.props.children).find(
+    (node) => node.props?.className === "camera-confirm-dock",
+  );
+  function findNode(node, predicate) {
+    if (!React.isValidElement(node)) return null;
+    if (predicate(node)) return node;
+    for (const child of React.Children.toArray(node.props?.children)) {
+      const found = findNode(child, predicate);
+      if (found) return found;
+    }
+    return null;
+  }
+  const settingsNode = findNode(
+    dock,
+    (node) => node.type === CameraConfirmationSettings,
+  );
+  settingsNode.props.onBackground("white");
+  assert.equal(pickedBg, "white");
+
+  const workflowCss = fs.readFileSync("src/styles/camera-workflow.css", "utf8");
+  assert.match(
+    workflowCss,
+    /\.camera-confirm--immersive\s+\.camera-confirm-dock\s+\.camera-stage-actions\.camera-confirm-actions\s*\{[^}]*background:\s*transparent/s,
+  );
+});
+
+test("in-camera spec picker opens as an in-place SharedSheet without leaving the camera", () => {
+  const picked = [];
+  const s = state({
+    page: "camera",
+    step: "capture",
+    panel: "spec",
+    specs: PHOTO_SPECIFICATIONS,
+    colors: PHOTO_BACKGROUNDS,
+    captureSpec: PHOTO_SPECIFICATIONS[0],
+    spec: PHOTO_SPECIFICATIONS[0],
+    $refs: {},
+    selectSpecFromSheet(id) {
+      picked.push(id);
+    },
+  });
+  const html = renderToStaticMarkup(React.createElement(CameraSpecSheet, { scope: s }));
+  assert.match(html, /class="ui-sheet shared-sheet camera-spec-sheet"/);
+  assert.match(html, /选择证件照规格/);
+  assert.match(html, /role="listbox"/);
+  assert.equal((html.match(/role="option"/g) || []).length, PHOTO_SPECIFICATIONS.length);
+  assert.match(html, /aria-selected="true"[^>]*class="camera-spec-tile"[^>]*data-selected="true"/);
+  assert.match(html, /仅白色/);
+  assert.match(html, /仅蓝色/);
+  assert.doesNotMatch(html, /specifications-hero|去拍照或选图/);
+
+  const pageSource = fs.readFileSync("src/pages/CameraPage.jsx", "utf8");
+  assert.match(pageSource, /<CameraSpecSheet scope=\{s\} \/>/);
+  assert.doesNotMatch(pageSource, /CameraSpecificationDirectory/);
+
+  const tree = CameraSpecSheet({ scope: s });
+  function clickAllOptions(node) {
+    if (!React.isValidElement(node)) return;
+    if (node.props?.role === "option") node.props.onClick();
+    else React.Children.forEach(node.props?.children, clickAllOptions);
+  }
+  clickAllOptions(tree);
+  assert.equal(picked[0], "one");
+  assert.ok(picked.includes("driver"));
+  assert.ok(picked.includes("identity"));
+});
+
+test("camera viewfinder framing box adapts its exact aspect ratio to the active specification", () => {
+  const oneInch = renderToStaticMarkup(
+    React.createElement(CameraViewfinderFrame, {
+      spec: PHOTO_SPECIFICATIONS.find((item) => item.id === "one"),
+      cameraReady: false,
+      hasBottomColors: true,
+    }),
+  );
+  assert.match(oneInch, /data-spec-id="one"/);
+  assert.match(oneInch, /--frame-ratio:0\.7143/);
+  assert.match(oneInch, /25 × 35 mm/);
+  assert.equal((oneInch.match(/capture-frame-corner/g) || []).length, 4);
+
+  const idCard = renderToStaticMarkup(
+    React.createElement(CameraViewfinderFrame, {
+      spec: PHOTO_SPECIFICATIONS.find((item) => item.id === "identity"),
+      cameraReady: true,
+      hasBottomColors: true,
+    }),
+  );
+  assert.match(idCard, /data-ready="true"/);
+  assert.match(idCard, /data-spec-id="identity"/);
+  assert.match(idCard, /--frame-ratio:0\.8118/);
+  assert.match(idCard, /26 × 32 mm/);
+});
+
+test("confirmation page keeps spec-ratio frame while containing original uncropped photo and runs inline animations", () => {
+  const idSpec = PHOTO_SPECIFICATIONS.find((item) => item.id === "identity");
+  const idleHtml = renderToStaticMarkup(
+    React.createElement(components.CameraConfirmationPage, {
+      scope: state({
+        spec: idSpec,
+        sourcePhoto: { width: 1600, height: 900 },
+      }),
+    }),
+  );
+  assert.match(idleHtml, /data-sized="true"[^>]*data-spec-id="identity"/);
+  assert.match(idleHtml, /--frame-ratio:0\.8118/);
+  assert.match(idleHtml, /26 × 32 mm/);
+  assert.equal((idleHtml.match(/capture-frame-corner/g) || []).length, 4);
+  assert.doesNotMatch(idleHtml, /data-photo-scan/);
+
+  const workflowCss = fs.readFileSync("src/styles/camera-workflow.css", "utf8");
+  assert.match(
+    workflowCss,
+    /\.camera-confirm--immersive\s+\.capture-confirm-photo\[data-sized\]\s+img\s*\{[^}]*object-fit:\s*contain/s,
+  );
+
+  let cancelled = 0;
+  const checkingScope = state({
+    spec: idSpec,
+    sourcePhoto: { width: 900, height: 1200 },
+    panel: "photoCheck",
+    taskSheet: true,
+    inlineConfirmationProgress: true,
+    checking: true,
+    busy: true,
+    detection: {
+      status: "checking",
+      checks: [{ id: "person", label: "照片中有人像", status: "pending" }],
+    },
+    closeTaskSheet() {
+      cancelled++;
+    },
+  });
+  const checkingHtml = renderToStaticMarkup(
+    React.createElement(components.CameraConfirmationPage, {
+      scope: checkingScope,
+    }),
+  );
+  assert.match(checkingHtml, /data-progress="checking"/);
+  assert.doesNotMatch(checkingHtml, /data-photo-scan="true"/);
+  assert.match(checkingHtml, /camera-confirm-scan-beam/);
+  assert.match(checkingHtml, /正在检测照片/);
+  assert.match(checkingHtml, /照片中有人像/);
+  assert.match(checkingHtml, /取消检测/);
+  assert.equal(render("CameraTaskSheet", checkingScope), "");
+
+  const tree = components.CameraConfirmationPage({ scope: checkingScope });
+  function clickCancel(node) {
+    if (!React.isValidElement(node)) return;
+    if (node.props?.className === "camera-confirm-cancel-pill")
+      node.props.onClick();
+    else React.Children.forEach(node.props?.children, clickCancel);
+  }
+  clickCancel(tree);
+  assert.equal(cancelled, 1);
+
+  const makingScope = state({
+    spec: idSpec,
+    sourcePhoto: { width: 900, height: 1200 },
+    panel: "making",
+    workflowModal: true,
+    inlineConfirmationProgress: true,
+    processing: true,
+    busy: true,
+    confirmationBackgroundState: {
+      colors: [{ value: "#ffffff", name: "白色" }],
+      background: "#ffffff",
+      message: "",
+    },
+  });
+  const makingHtml = renderToStaticMarkup(
+    React.createElement(components.CameraConfirmationPage, {
+      scope: makingScope,
+    }),
+  );
+  assert.match(makingHtml, /data-progress="making"/);
+  assert.doesNotMatch(makingHtml, /data-photo-scan="true"/);
+  assert.match(makingHtml, /camera-confirm-make-sheen/);
+  assert.match(makingHtml, /正在制作证件照/);
+  assert.match(makingHtml, /身份证 · 白色/);
+  assert.doesNotMatch(makingHtml, /取消检测/);
+  assert.equal(render("CameraWorkflowModal", makingScope), "");
+});
+
+test("first-entry camera capture guide walks through size, color and framing steps with skip and top-right replay", () => {
+  assert.equal(CAMERA_CAPTURE_GUIDE_STEPS.length, 3);
+  const hidden = renderToStaticMarkup(
+    React.createElement(CameraCaptureGuide, {
+      scope: state({ showCaptureGuide: false, captureGuideStep: 0 }),
+    }),
+  );
+  assert.equal(hidden, "");
+
+  const step1 = renderToStaticMarkup(
+    React.createElement(CameraCaptureGuide, {
+      scope: state({ showCaptureGuide: true, captureGuideStep: 1 }),
+    }),
+  );
+  assert.match(step1, /role="dialog"[^>]*aria-modal="true"/);
+  assert.match(step1, /1 \/ 3/);
+  assert.match(step1, /选择证件照尺寸/);
+  assert.match(step1, />跳过<\/button>/);
+  assert.match(step1, />知道了<\/button>/);
+  assert.doesNotMatch(step1, /上一步/);
+
+  const step2 = renderToStaticMarkup(
+    React.createElement(CameraCaptureGuide, {
+      scope: state({ showCaptureGuide: true, captureGuideStep: 2 }),
+    }),
+  );
+  assert.match(step2, /2 \/ 3/);
+  assert.match(step2, /确定背景底色/);
+  assert.match(step2, /上一步/);
+  assert.match(step2, />跳过<\/button>/);
+
+  const step3 = renderToStaticMarkup(
+    React.createElement(CameraCaptureGuide, {
+      scope: state({ showCaptureGuide: true, captureGuideStep: 3 }),
+    }),
+  );
+  assert.match(step3, /3 \/ 3/);
+  assert.match(step3, /对齐人像尺寸框/);
+  assert.match(step3, />知道了，开始拍摄<\/button>/);
+  assert.match(step3, />跳过<\/button>/);
+
+  const pageSource = fs.readFileSync("src/pages/CameraPage.jsx", "utf8");
+  assert.match(pageSource, /className="camera-hud-help"/);
+  assert.match(pageSource, /onClick=\{\(\) => s\.openCaptureGuide\(\)\}/);
+  assert.match(pageSource, /<CameraCaptureGuide scope=\{s\} \/>/);
 });

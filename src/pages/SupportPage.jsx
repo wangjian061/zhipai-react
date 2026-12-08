@@ -124,6 +124,7 @@ export default function SupportPage({ scope, args = [] }) {
                           <View
                             as="span"
                             scope={s}
+                            data-i18n-dynamic="true"
                             text={s.faq.question}
                           ></View>
                           <View
@@ -149,7 +150,12 @@ export default function SupportPage({ scope, args = [] }) {
                           inert={s.openId !== s.faq.id}
                         >
                           <View as="div" scope={s}>
-                            <View as="p" scope={s} text={s.faq.answer}></View>
+                            <View
+                              as="p"
+                              scope={s}
+                              data-i18n-dynamic="true"
+                              text={s.faq.answer}
+                            ></View>
                           </View>
                         </View>
                       </View>

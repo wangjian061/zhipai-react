@@ -211,11 +211,16 @@ registerController("phoneDemo", () => ({
       ? query.get("camera")
       : "capture";
     this.supportSearching = this.page==="support" && query.get("view")==="search";
-    this.myView = ["share", "teacher", "teacher-task"].includes(
-      query.get("my"),
-    )
-      ? query.get("my")
-      : "overview";
+    const requestedMy = query.get("my");
+    const allowTeacher = !(
+      this.$store?.i18n?.isEnglish ?? getStore("i18n")?.isEnglish
+    );
+    this.myView =
+      requestedMy === "share" ||
+      (allowTeacher &&
+        (requestedMy === "teacher" || requestedMy === "teacher-task"))
+        ? requestedMy
+        : "overview";
     this.albumView =
       query.get("photo") && this.page === "album" ? "detail" : "library";
     if (this.page === "home" && this.returnFocusToHomeBell) {

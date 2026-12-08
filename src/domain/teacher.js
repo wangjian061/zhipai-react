@@ -1,6 +1,6 @@
 // 机构采集管理领域逻辑：多级机构层级权限、纯二维码分发、按需搜索检索与「要求重拍」闭环。
 // 原型本地演示实现；正式客户端需对接后台 /app/org/* 鉴权与机构子树统计接口。
-import { raw, registerStore } from "../runtime/state.js";
+import { getStore, raw, registerStore } from "../runtime/state.js";
 
 const ROUTE_PAGE = "my";
 const VIEW_WORKBENCH = "teacher";
@@ -251,10 +251,12 @@ export function resolveTeacherIdentity(account, tasks) {
 }
 
 export function openTeacherWorkbench() {
+  if (getStore("i18n")?.isEnglish) return;
   pushRoute({ page: ROUTE_PAGE, my: VIEW_WORKBENCH, task: null });
 }
 
 export function openTeacherTask(taskId) {
+  if (getStore("i18n")?.isEnglish) return;
   pushRoute({ page: ROUTE_PAGE, my: VIEW_TASK, task: taskId || null });
 }
 

@@ -22,8 +22,10 @@ export function SpecificationList({ specifications, onChoose }) {
               <button type="button" key={spec.id} data-specification={spec.id} aria-haspopup="dialog"
                 onClick={(event) => onChoose(spec.id, event.currentTarget)}>
                 <span className="specification-row-label">
-                  <strong>{spec.name}</strong>
-                  <small>{spec.usage || "通用证件照"}</small>
+                  <strong data-i18n-dynamic="true">{spec.name}</strong>
+                  <small data-i18n-dynamic={spec.usage ? "true" : undefined}>
+                    {spec.usage || "通用证件照"}
+                  </small>
                 </span>
                 <small className="specification-row-size">{specificationDimensions(spec)}</small>
                 <svg aria-hidden="true"><use href="#i-chevron" /></svg>
@@ -55,7 +57,17 @@ export function SpecificationColorSheet({ spec, background, onSelect, onClose, o
       }>
       <div className="specification-summary">
         <SpecificationIcon kind={spec?.icon} />
-        {spec && <div><strong>{spec.name}</strong><p>{specificationDimensions(spec)}{specificationDimensions(spec).endsWith("mm") ? ` · ${spec.width} × ${spec.height} px` : ""}</p></div>}
+        {spec && (
+          <div>
+            <strong data-i18n-dynamic="true">{spec.name}</strong>
+            <p>
+              {specificationDimensions(spec)}
+              {specificationDimensions(spec).endsWith("mm")
+                ? ` · ${spec.width} × ${spec.height} px`
+                : ""}
+            </p>
+          </div>
+        )}
       </div>
       <fieldset className="specification-colors">
         <legend>背景颜色</legend>

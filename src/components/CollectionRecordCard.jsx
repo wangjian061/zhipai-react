@@ -68,9 +68,19 @@ export default function CollectionRecordCard({ scope: s, record }) {
       <RecordPortrait key={record.id} record={record} />
       <span className="collection-record-content collection-record-content--list">
         <span className="collection-record-heading">
-          <strong className="collection-record-title">{organization}</strong>
+          <strong
+            className="collection-record-title"
+            data-i18n-dynamic={project?.organization ? "true" : undefined}
+          >
+            {organization}
+          </strong>
           <span className="collection-record-subtitle">
-            <span className="collection-record-batch">{projectName}</span>
+            <span
+              className="collection-record-batch"
+              data-i18n-dynamic={project?.name ? "true" : undefined}
+            >
+              {projectName}
+            </span>
             <span aria-hidden="true">·</span>
             <time dateTime={dateTime}>{date}</time>
           </span>

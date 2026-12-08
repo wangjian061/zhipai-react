@@ -7,6 +7,7 @@ import {
   storageValue,
 } from "../runtime/state.js";
 import { PHOTO_TOOLS } from "./tools.js";
+import { backToMyFromTeacher } from "./teacher.js";
 import { uploadedPhoto, downloadAlbumBlob } from "./album.js";
 const APP_CURRENT_VERSION = "V1.6.0";
 const APP_RELEASE_NOTES = [
@@ -98,11 +99,11 @@ function zhipaiPosterAsset(path) {
     );
   return sharePosterAssets.get(path);
 }
-function zhipaiServicePoster(entry, assets) {
-  return createSharePoster(entry, assets);
+function zhipaiServicePoster(entry, assets, lang = "zh") {
+  return createSharePoster(entry, assets, { lang });
 }
-function zhipaiSharePoster(assets) {
-  return createSharePoster(null, assets);
+function zhipaiSharePoster(assets, lang = "zh") {
+  return createSharePoster(null, assets, { lang });
 }
 function zhipaiChannelIcon(kind) {
   const bodies = {
@@ -151,6 +152,11 @@ registerController("myCenter", () => ({
   previousFocus: null,
   posterMarkup: "",
   posterBlob: null,
+  posterVariants: {
+    zh: { markup: "", blob: null },
+    en: { markup: "", blob: null },
+  },
+  activePosterLang: "zh",
   sharing: false,
   shareUrl: ZHIPAI_SHARE_URL,
   shareEntry: null,
@@ -225,11 +231,32 @@ registerController("myCenter", () => ({
   channelIcon(kind) {
     return zhipaiChannelIcon(kind);
   },
+  get posterOrder() {
+    const isEnglish = !!(
+      this.$store?.i18n?.isEnglish ?? getStore("i18n")?.isEnglish
+    );
+    return isEnglish ? ["en", "zh"] : ["zh", "en"];
+  },
+  selectPosterLang(lang) {
+    if (lang !== "zh" && lang !== "en") return;
+    if (this.activePosterLang === lang) return;
+    this.activePosterLang = lang;
+    const active = this.posterVariants?.[lang];
+    this.posterMarkup = active?.markup || "";
+    this.posterBlob = active?.blob || null;
+    this.notice = "";
+  },
   async loadShareContext() {
     const task = ++this.posterTask,
       q = new URLSearchParams(location.search);
+    const defaultLang = this.posterOrder[0];
     this.posterLoading = false;
     this.posterError = "";
+    this.activePosterLang = defaultLang;
+    this.posterVariants = {
+      zh: { markup: "", blob: null },
+      en: { markup: "", blob: null },
+    };
     this.posterMarkup = "";
     this.posterBlob = null;
     this.copyManual = false;
@@ -260,12 +287,30 @@ registerController("myCenter", () => ({
       ]);
       if (task !== this.posterTask) return;
       const assets = { art, logo, qr };
-      const markup = entry
-        ? zhipaiServicePoster(entry, assets)
-        : zhipaiSharePoster(assets);
-      this.posterMarkup = markup;
-      const blob = await renderSharePoster(markup);
-      if (task === this.posterTask) this.posterBlob = blob;
+      const zhMarkup = entry
+        ? zhipaiServicePoster(entry, assets, "zh")
+        : zhipaiSharePoster(assets, "zh");
+      const enMarkup = entry
+        ? zhipaiServicePoster(entry, assets, "en")
+        : zhipaiSharePoster(assets, "en");
+      this.posterVariants = {
+        zh: { markup: zhMarkup, blob: null },
+        en: { markup: enMarkup, blob: null },
+      };
+      this.posterMarkup = this.posterVariants[this.activePosterLang].markup;
+      const [zhBlob, enBlob] = await Promise.all([
+        renderSharePoster(zhMarkup),
+        renderSharePoster(enMarkup),
+      ]);
+      if (task === this.posterTask) {
+        this.posterVariants = {
+          zh: { markup: zhMarkup, blob: zhBlob },
+          en: { markup: enMarkup, blob: enBlob },
+        };
+        const current = this.posterVariants[this.activePosterLang];
+        this.posterMarkup = current.markup;
+        this.posterBlob = current.blob;
+      }
     } catch (_) {
       if (task === this.posterTask)
         this.posterError = "分享图片加载失败，请重试。";
@@ -308,6 +353,14 @@ registerController("myCenter", () => ({
       this.supportCopyManual = true;
       this.supportNotice = "无法自动复制，请长按或选中邮箱地址复制。";
     }
+  },
+  chooseLanguage(locale) {
+    this.$store.i18n?.setLocale(locale);
+    if (locale === "en-US" && (this.myView === "teacher" || this.myView === "teacher-task")) {
+      backToMyFromTeacher();
+    }
+    this.closePanel();
+    this.toast(locale === "en-US" ? "Switched to English" : "已切换为简体中文");
   },
   showPanel(panel) {
     this.supportTask++;
@@ -473,17 +526,19 @@ registerController("myCenter", () => ({
   async savePoster() {
     if (this.saving || this.posterLoading || !this.posterBlob) return;
     const task = this.posterTask,
-      blob = this.posterBlob;
+      blob = this.posterBlob,
+      lang = this.activePosterLang;
+    const fileName =
+      lang === "en"
+        ? `Zpai${this.shareEntry?.key ? `-${this.shareEntry.key}` : ""}-Share-Poster.png`
+        : (this.shareEntry?.title || "知拍") + "分享海报.png";
     this.saving = true;
     this.notice = this.panelNotice = "";
     try {
       // Keep a route-safe snapshot without re-rendering during the download gesture.
       await Promise.resolve();
       if (task !== this.posterTask) return;
-      downloadAlbumBlob(
-        blob,
-        (this.shareEntry?.title || "知拍") + "分享海报.png",
-      );
+      downloadAlbumBlob(blob, fileName);
       this.notice = this.panelNotice = "已发起图片下载，可在下载文件中查看。";
     } catch (_) {
       if (task === this.posterTask)
@@ -500,11 +555,19 @@ registerController("myCenter", () => ({
       return;
     }
     const task = this.posterTask,
-      title = this.shareEntry?.title || "知拍";
+      lang = this.activePosterLang,
+      title =
+        lang === "en"
+          ? "Zpai"
+          : this.shareEntry?.title || "知拍",
+      fileName =
+        lang === "en"
+          ? `Zpai${this.shareEntry?.key ? `-${this.shareEntry.key}` : ""}-Share-Poster.png`
+          : title + "分享海报.png";
     this.sharing = true;
     this.notice = "";
     try {
-      const file = new File([this.posterBlob], title + "分享海报.png", {
+      const file = new File([this.posterBlob], fileName, {
         type: "image/png",
       });
       const data = navigator.canShare?.({ files: [file] })

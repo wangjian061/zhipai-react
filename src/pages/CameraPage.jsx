@@ -10,7 +10,10 @@ import {
   CameraResultPage,
   CameraWorkflowModal,
 } from "../components/CameraWorkflow.jsx";
-import { CameraSpecificationDirectory } from "./SpecificationsPage.jsx";
+import CameraConfirmationSettings from "../components/CameraConfirmationSettings.jsx";
+import CameraCaptureGuide from "../components/CameraCaptureGuide.jsx";
+import CameraSpecSheet from "../components/CameraSpecSheet.jsx";
+import CameraViewfinderFrame from "../components/CameraViewfinderFrame.jsx";
 import CameraTaskSheet from "../components/CameraTaskSheet.jsx";
 import CameraVersionComparison from "../components/CameraVersionComparison.jsx";
 import { Controller, View, Portal } from "../runtime/components.jsx";
@@ -22,7 +25,7 @@ export default function CameraPage({ scope, args = [] }) {
           as="section"
           scope={s}
           scopeRoot
-          className={["confirm", "editor", "saved"].includes(s.step) && !s.collectionCapture ? "page camera-page ui-task-page" : "page camera-page"}
+          className={["editor", "saved"].includes(s.step) && !s.collectionCapture ? "page camera-page ui-task-page" : "page camera-page"}
           id="camera-page"
           show={s.page === "camera"}
           data-step={s.step}
@@ -75,7 +78,12 @@ export default function CameraPage({ scope, args = [] }) {
               },
             ]}
           ></View>
-          <View as="div" scope={s} className="camera-body" inert={!!s.panel}>
+          <View
+            as="div"
+            scope={s}
+            className="camera-body"
+            inert={!!s.panel && !s.inlineConfirmationProgress}
+          >
             <View
               as="div"
               scope={s}
@@ -96,52 +104,107 @@ export default function CameraPage({ scope, args = [] }) {
                 show={s.cameraReady}
                 aria-label="相机取景"
               ></View>
-              <View
-                as="button"
-                scope={s}
-                className="camera-floating-back"
-                refName="captureBack"
-                aria-label="返回"
-                events={[
-                  {
-                    type: "click",
-                    prevent: false,
-                    stop: false,
-                    self: false,
-                    passive: false,
-                    run: function (scope, $event, $el) {
-                      scope.back();
+              {!s.familyCamera && (
+                <CameraViewfinderFrame
+                  spec={s.captureSpec}
+                  cameraReady={s.cameraReady}
+                  hasBottomColors={
+                    !s.collectionCapture && !s.familyCamera && !s.guidedLens
+                  }
+                />
+              )}
+              <header className="camera-hud-top">
+                <View
+                  as="button"
+                  scope={s}
+                  className="camera-hud-back camera-floating-back"
+                  refName="captureBack"
+                  aria-label="返回"
+                  events={[
+                    {
+                      type: "click",
+                      prevent: false,
+                      stop: false,
+                      self: false,
+                      passive: false,
+                      run: function (scope, $event, $el) {
+                        scope.back();
+                      },
                     },
-                  },
-                ]}
-              >
-                <View as="svg" scope={s} aria-hidden="true">
-                  <View as="use" scope={s} href="#i-chevron"></View>
+                  ]}
+                >
+                  <View as="svg" scope={s} aria-hidden="true" viewBox="0 0 24 24">
+                    <View as="use" scope={s} href="#i-chevron-left"></View>
+                  </View>
                 </View>
-              </View>
-              <View
-                as="button"
-                scope={s}
-                className="resume-draft"
-                show={s.draft && !s.draft.savedId}
-                events={[
-                  {
-                    type: "click",
-                    prevent: false,
-                    stop: false,
-                    self: false,
-                    passive: false,
-                    run: function (scope, $event, $el) {
-                      scope.continueEditing();
-                    },
-                  },
-                ]}
-              >
-                {"继续制作"}
-                <View as="svg" scope={s} aria-hidden="true">
-                  <View as="use" scope={s} href="#i-chevron"></View>
-                </View>
-              </View>
+                {!s.collectionCapture && !s.familyCamera ? (
+                  <button
+                    type="button"
+                    className="camera-spec-capsule"
+                    disabled={!s.canConfigureCapture}
+                    aria-label="切换照片规格，更多规格"
+                    onClick={() => s.openPanel("spec")}
+                  >
+                    <span data-i18n-dynamic="true">{s.captureSizeLabel}</span>
+                    <svg
+                      className="camera-spec-caret"
+                      aria-hidden="true"
+                      viewBox="0 0 16 16"
+                    >
+                      <path d="M4.5 6.25 8 9.75l3.5-3.5" />
+                    </svg>
+                  </button>
+                ) : s.collectionCapture ? (
+                  <span className="camera-hud-title-pill">项目采集</span>
+                ) : (
+                  <span className="camera-hud-title-pill">为成员拍照</span>
+                )}
+                <div className="camera-hud-right">
+                  {s.draft && !s.draft.savedId && (
+                    <View
+                      as="button"
+                      scope={s}
+                      className="resume-draft"
+                      events={[
+                        {
+                          type: "click",
+                          prevent: false,
+                          stop: false,
+                          self: false,
+                          passive: false,
+                          run: function (scope, $event, $el) {
+                            scope.continueEditing();
+                          },
+                        },
+                      ]}
+                    >
+                      {"继续制作"}
+                      <View as="svg" scope={s} aria-hidden="true">
+                        <View as="use" scope={s} href="#i-chevron"></View>
+                      </View>
+                    </View>
+                  )}
+                  {!s.collectionCapture && !s.familyCamera && !s.guidedLens ? (
+                    <button
+                      type="button"
+                      className="camera-hud-help"
+                      disabled={!s.canReplayCaptureGuide}
+                      aria-label="查看拍摄指引"
+                      title="拍摄指引"
+                      onClick={() => s.openCaptureGuide()}
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M9.6 9.2a2.5 2.5 0 0 1 4.7 1.1c0 1.5-2.3 2-2.3 3.4" />
+                        <circle cx="12" cy="17.2" r="1" fill="currentColor" stroke="none" />
+                      </svg>
+                    </button>
+                  ) : (
+                    !(s.draft && !s.draft.savedId) && (
+                      <span className="camera-hud-spacer" aria-hidden="true" />
+                    )
+                  )}
+                </div>
+              </header>
               <View
                 as="div"
                 scope={s}
@@ -205,6 +268,17 @@ export default function CameraPage({ scope, args = [] }) {
                 {s.framingState === "demo" ? <>当前设备未提供人脸检测。<button type="button" onClick={()=>s.demoFramingPass()}>演示检测通过</button></> :
                   s.framingState === "ready" ? (s.guidedLens==="front" ? "请保持不动，正在拍摄" : "构图合适，可以按下快门") : "请正对镜头，让头和双肩完整入框"}
               </div>}
+              {!s.collectionCapture && !s.familyCamera && !s.guidedLens && (
+                <div className="capture-hud-colors-wrap">
+                  <CameraConfirmationSettings
+                    colors={s.captureBackgroundState.colors}
+                    background={s.captureBackgroundState.background}
+                    backgroundMessage={s.captureBackgroundState.message}
+                    disabled={!s.canConfigureCapture}
+                    onBackground={(value) => s.setCaptureBackground(value)}
+                  />
+                </div>
+              )}
               <View as="div" scope={s} className="capture-toolbar">
                 <View
                   as="button"
@@ -283,6 +357,7 @@ export default function CameraPage({ scope, args = [] }) {
                   </View>
                 </View>
               </View>
+              <CameraCaptureGuide scope={s} />
             </View>
             <CameraConfirmationPage scope={s} />
             <CameraResultPage scope={s} />
@@ -392,8 +467,8 @@ export default function CameraPage({ scope, args = [] }) {
             </View>
           </View>
           <FeedbackToast message={s.page === "camera" && !s.panel && s.notice} />
-          {s.page === "camera" && s.panel === "spec" && <CameraSpecificationDirectory scope={s} />}
           <Portal target="#camera-modal-layer">
+            <CameraSpecSheet scope={s} />
             <CameraWorkflowModal scope={s} />
             <CameraTaskSheet scope={s} />
             <CameraVersionComparison scope={s} />

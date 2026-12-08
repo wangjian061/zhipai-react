@@ -538,6 +538,7 @@ export default function MyPage({ scope, args = [] }) {
                     <View
                       as="button"
                       scope={s}
+                      aria-pressed={(s.$store.i18n?.locale || "zh-CN") === "zh-CN"}
                       events={[
                         {
                           type: "click",
@@ -545,27 +546,54 @@ export default function MyPage({ scope, args = [] }) {
                           stop: false,
                           self: false,
                           passive: false,
-                          run: function (scope, $event, $el) {
-                            scope.closePanel();
+                          run: function (scope) {
+                            scope.chooseLanguage("zh-CN");
                           },
                         },
                       ]}
                     >
-                      <View as="span" scope={s}>
+                      <View as="span" scope={s} data-i18n-dynamic="true">
                         {"简体中文"}
                       </View>
-                      <View as="svg" scope={s}>
+                      <View
+                        as="svg"
+                        scope={s}
+                        show={(s.$store.i18n?.locale || "zh-CN") === "zh-CN"}
+                      >
                         <View as="use" scope={s} href="#i-check"></View>
                       </View>
                     </View>
-                    <View as="button" scope={s} disabled={true}>
-                      <View as="span" scope={s}>
+                    <View
+                      as="button"
+                      scope={s}
+                      aria-pressed={s.$store.i18n?.locale === "en-US"}
+                      events={[
+                        {
+                          type: "click",
+                          prevent: false,
+                          stop: false,
+                          self: false,
+                          passive: false,
+                          run: function (scope) {
+                            scope.chooseLanguage("en-US");
+                          },
+                        },
+                      ]}
+                    >
+                      <View as="span" scope={s} data-i18n-dynamic="true">
                         {"English"}
                       </View>
-                      <View as="small" scope={s}>
-                        {"暂不可选"}
+                      <View
+                        as="svg"
+                        scope={s}
+                        show={s.$store.i18n?.locale === "en-US"}
+                      >
+                        <View as="use" scope={s} href="#i-check"></View>
                       </View>
                     </View>
+                    <p className="my-language-note">
+                      前端界面静态文字将实时切换语言；院校/机构名称、采集项目说明、审核驳回原因、通知正文与后台配置规格等后端返回数据暂保持原文。
+                    </p>
                   </View>
                 </View>
                 <View
@@ -587,8 +615,8 @@ export default function MyPage({ scope, args = [] }) {
                       <View as="span" scope={s}>
                         {"语言"}
                       </View>
-                      <View as="strong" scope={s}>
-                        {"简体中文"}
+                      <View as="strong" scope={s} data-i18n-dynamic="true">
+                        {s.$store.i18n?.label || "简体中文"}
                       </View>
                     </View>
                     <View as="div" scope={s}>
@@ -662,9 +690,15 @@ export default function MyPage({ scope, args = [] }) {
                             <View
                               as="p"
                               scope={s}
+                              data-i18n-dynamic="true"
                               text={s.release.summary}
                             ></View>
-                            <View as="ul" scope={s} className="my-version-items">
+                            <View
+                              as="ul"
+                              scope={s}
+                              className="my-version-items"
+                              data-i18n-dynamic="true"
+                            >
                               {s.release.items.map((entry) => (
                                 <View
                                   as="li"

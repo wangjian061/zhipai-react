@@ -4,11 +4,27 @@
 
 ## 当前登记状态
 
-当前登记为原型 **12.7-1**（2026-12-07，北京时间），基于原型 **12.3-1**（`6947e2e`）。本次交付提交由 `prototype/2026/12.7-1` 解析，以远端 `main` 与该标签核验为准。
+当前登记为原型 **12.8-1**（2026-12-08，北京时间），基于原型 **12.7-1**（`af58047`）。本次交付提交由 `prototype/2026/12.8-1` 解析，以远端 `main` 与该标签核验为准。
 
 规则建立前最近的历史提交为 `a3f2b7a543ef0a9e0d69e5223f0e44df3e92b8ad`（全项目消息反馈规范文档）。此处仅作历史定位，不追补日期版本，不表示本次规则已随该提交交付。
 
 ## 正式交付记录
+
+### 12.8-1｜前端静态国际化（zh-CN ↔ en-US）、暗室沉浸相机与双语分享海报
+
+| 字段 | 本轮记录 |
+| --- | --- |
+| 原型版本及日期 | 12.8-1，2026-12-08，北京时间 |
+| 目标需求范围 | V1.8.0 前端静态界面国际化（中文 ↔ 英文，品牌名 `Zpai`）、暗室沉浸式拍摄／确认页与单层轻扫动效、以及「分享知拍」中英双海报 |
+| 仓库及交付分支 | wangjian061/zhipai-react，main |
+| 输入基线 | 原型 12.7-1，提交 af58047113806092e74cf93fdd081ed92ad33efa |
+| 不可变标签 | `prototype/2026/12.8-1`，解析得到本轮交付提交（不预填未来 SHA） |
+| 前端静态国际化 | 新增 `src/domain/i18n.js`、`src/runtime/locale-dom.js`、`src/styles/i18n.css` 与 `tests/i18n.test.mjs`：「我的 → 切换语言」支持实时切换简体中文／English（亦支持 `?lang=en`），全站英文品牌名统一为 `Zpai`，覆盖约 2,020 条静态词条与动态插值模板；严格以 `data-i18n-dynamic="true"` 隔离后端返回动态数据（院校／机构名、采集项目说明、审核退回原因、通知公告、后台规格名与检测项、版本更新日志、客服 FAQ 等）及原型临时演示弹窗（保持中文原文不翻译）；英文模式下全链路隐藏并拦截「采集管理」入口；收口全站窄槽位短词条与单行防折行规则，锁定「我的」页最近成片轮播卡高度避免自动切换时上下跳动 |
+| 首页英文手写标语 | 新增 `public/assets/home-brand-tagline-en.svg` 与 `docs/assets/licenses/caveat-OFL-1.1.txt`：从 Google Fonts 官方 `Caveat[wght].ttf`（SIL OFL 1.1）实例化 `wght=400`（Regular）经 HarfBuzz 塑形转曲为 `Snap it with Zpai!` 纯路径本地矢量图，`HomeBrandHeader.jsx` 按语言切换，不打包字体文件，同步更新 [home-brand-tagline.md](../assets/home-brand-tagline.md) 与 [DESIGN.md](../../DESIGN.md) |
+| 分享页中英双海报 | 更新 `src/domain/share-poster.js`、`src/domain/my.js`、`src/components/SharePage.jsx`、`src/styles/share.css` 与 `tests/share-poster.test.mjs`：「分享知拍」及 7 个服务分享页固定展示中文（知拍证件照）与英文（Zpai）两张独立海报，不随界面语言改写海报内容，按当前语言自动排定先后顺序与默认选中；复用 `SegmentedControl` 分段控件、横向露边吸附轮播与底部指示点双向同步，采用自适应舞台锁定 `640:880` 展示占比，两张海报均原样内嵌官方二维码并按 `1280×1760` PNG 导出 |
+| 暗室相机与轻扫动效 | 新增 `CameraSpecSheet.jsx`、`CameraViewfinderFrame.jsx`、`CameraCaptureGuide.jsx`，更新 `CameraPage.jsx`、`CameraWorkflow.jsx`、`CameraConfirmationSettings.jsx`、`CameraTaskSheet.jsx`、`camera.js` 及 `camera*.css`：拍摄与确认页统一为深色暗室（`#0b101b`），顶部规格胶囊就地拉起双栏规格抽屉，底部单排色点切换底色；取景框按规格比例平滑伸缩，确认页在保留比例框前提下以 `contain` 完整展示原图；检测与制作改为确认页就地呈现，采用单层微光轻扫动效（检测用单条细扫线＋角标呼吸，制作用单道斜向高光＋所选底色 `1px` 细边，移除确认页 11 层 SVG 彗星与大面积模糊光晕）；补充首次进入 3 步聚光灯引导与右上角 `?` 重看入口 |
+| 实际检查 | `npm test` 514 项单元测试（含 `i18n.test.mjs`、`camera-failure-presentation.test.mjs` 与 `share-poster.test.mjs` 中英双海报 `Resvg` 栅格化及 `jsQR` 扫码还原验证）与 9 组端到端流程回归全部通过，`npm run build` 生产构建通过，`git diff --check` 无异常；已严格排除本地 11 月 20 日未交付改动（`tool.repair.settings.md`、`ToolsPage.jsx`、`tool-workspace-ui.test.mjs`）、`src/domain/src/` 冗余副本、未引用素材及 `.aider.*`／`workbuddy/` 等本地辅助文件 |
+| 待验收及站点 | 本轮代码交付前未自动操作浏览器或截屏，真机多机型英文界面排版、中英双海报保存／分享文件与暗室相机轻扫动效观感、以及三端原生还原待人工验收；本次交付为 Git 推送，站点部署另计 |
 
 ### 12.7-1｜机构「采集管理」、「我的」页柔光轮播展台与相册头部空态统一
 

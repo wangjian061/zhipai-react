@@ -1,10 +1,17 @@
 import React from "react";
+import { getStore } from "../runtime/state.js";
 
 export default function HomeBrandHeader({
   overContent = false,
   unread,
   onOpenNotifications,
 }) {
+  const isEnglish = !!getStore("i18n")?.isEnglish;
+  const taglineSrc = isEnglish
+    ? "/assets/home-brand-tagline-en.svg"
+    : "/assets/home-brand-tagline.svg";
+  const taglineHeight = isEnglish ? "121" : "100";
+  const taglineAlt = isEnglish ? "Snap it with Zpai!" : "拍照片，用知拍！";
   return (
     <div className="home-header-slot brand-page-sticky">
       <header
@@ -40,10 +47,10 @@ export default function HomeBrandHeader({
         </div>
         <p className="home-brand-tagline">
           <img
-            src="/assets/home-brand-tagline.svg"
+            src={taglineSrc}
             width="750"
-            height="100"
-            alt="拍照片，用知拍！"
+            height={taglineHeight}
+            alt={taglineAlt}
           />
         </p>
         <span className="home-brand-mascot brand-page-mascot" aria-hidden="true">

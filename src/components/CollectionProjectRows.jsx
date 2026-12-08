@@ -61,8 +61,12 @@ export function CollectionOrganizationGroup({ scope, projects, onOpen }) {
           <ProjectArt project={first} />
           <span className="collection-directory-copy">
             <span className="collection-directory-titles">
-              <strong className="collection-directory-name">{first.organization}</strong>
-              <span className="collection-directory-project-name">{first.name}</span>
+              <strong className="collection-directory-name" data-i18n-dynamic="true">
+                {first.organization}
+              </strong>
+              <span className="collection-directory-project-name" data-i18n-dynamic="true">
+                {first.name}
+              </span>
             </span>
             <span className="collection-directory-bottom">
               <DirectorySchedule project={first} status={scope.projectStatus(first)} />
@@ -74,7 +78,9 @@ export function CollectionOrganizationGroup({ scope, projects, onOpen }) {
         <>
           <div className="collection-directory-group-header">
             <ProjectArt project={first} />
-            <h3 className="collection-directory-name" id={headingId}>{first.organization}</h3>
+            <h3 className="collection-directory-name" id={headingId} data-i18n-dynamic="true">
+              {first.organization}
+            </h3>
             <span className="collection-directory-count">{projects.length} 个项目</span>
           </div>
           {projects.map(project => (
@@ -87,7 +93,9 @@ export function CollectionOrganizationGroup({ scope, projects, onOpen }) {
               onClick={() => onOpen(project.id)}
             >
               <span className="collection-directory-copy">
-                <strong className="collection-directory-project-name">{project.name}</strong>
+                <strong className="collection-directory-project-name" data-i18n-dynamic="true">
+                  {project.name}
+                </strong>
                 <DirectorySchedule project={project} status={scope.projectStatus(project)} />
               </span>
               <DirectoryChevron />
@@ -116,7 +124,7 @@ export function CollectionProjectRow({ scope: s, project: p, onOpen }) {
     >
       <ProjectArt project={p} />
       <div>
-        <strong>{schoolSearch ? p.organization : p.name}</strong>
+        <strong data-i18n-dynamic="true">{schoolSearch ? p.organization : p.name}</strong>
         <p>
           <CollectionIcon name="collection-org" />
           {schoolSearch ? p.name : p.organization}

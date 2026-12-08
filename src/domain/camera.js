@@ -241,6 +241,29 @@ async function cameraPaymentResult(order, outcome = "success") {
       ? "paid"
       : "pending";
 }
+const CAMERA_CAPTURE_GUIDE_STORAGE_KEY = "zhipai.camera.captureGuideSeen.v1";
+
+function readCaptureGuideSeen() {
+  try {
+    return (
+      typeof localStorage !== "undefined" &&
+      localStorage.getItem(CAMERA_CAPTURE_GUIDE_STORAGE_KEY) === "1"
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function writeCaptureGuideSeen() {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(CAMERA_CAPTURE_GUIDE_STORAGE_KEY, "1");
+    }
+  } catch (_) {
+    /* Ignore storage write failures in private contexts. */
+  }
+}
+
 registerController("cameraStudio", () => ({
   step: "capture",
   lens: "front",
@@ -277,6 +300,9 @@ registerController("cameraStudio", () => ({
   returnTo: "/?page=home",
   editingFrom: "camera",
   creationContext: null,
+  captureSpecId: null,
+  captureBackground: null,
+  captureGuideStep: 0,
   phoneContext: null,
   replacingPhoto: false,
   detection: null,
@@ -308,8 +334,14 @@ registerController("cameraStudio", () => ({
       this.reset();
       this.returnTo = cameraReturnPath(e.detail.returnTo);
       const selection = this.entrySpecification(e.detail.specification);
-      if (selection)
+      if (selection) {
         this.creationContext = { intent: "specification", ...selection };
+        this.captureSpecId = selection.specId;
+        this.captureBackground = selection.background;
+      } else {
+        this.captureSpecId = null;
+        this.captureBackground = null;
+      }
       this.cameraAllowed = true;
       if (selection)
         this.$nextTick(() => {
@@ -327,6 +359,8 @@ registerController("cameraStudio", () => ({
       this.creationContext = {
         ...e.detail,
       };
+      if (this.collectionCapture || this.familyCamera || this.guidedLens)
+        this.captureGuideStep = 0;
       if (this.familyCamera) this.focusCameraBack();
     };
     this.chosenHandler = (e) => {
@@ -346,10 +380,16 @@ registerController("cameraStudio", () => ({
         this.returnTo || "/?page=album",
       );
       this.editingFrom = context.cameraCaller || context.intent || "camera";
-      if (context.cameraCreationContext)
+      if (context.cameraCreationContext) {
         this.creationContext = {
           ...context.cameraCreationContext,
         };
+        if (context.cameraCreationContext.intent === "specification") {
+          this.captureSpecId = context.cameraCreationContext.specId || null;
+          this.captureBackground =
+            context.cameraCreationContext.background ?? null;
+        }
+      }
       return this.newDraft(kind, photo, !!context.replaceSession);
     };
     this.phoneHandler = (e) => {
@@ -417,6 +457,58 @@ registerController("cameraStudio", () => ({
       !this.busy
     );
   },
+  get canConfigureCapture() {
+    return (
+      this.step === "capture" &&
+      !this.collectionCapture &&
+      !this.familyCamera &&
+      !this.busy
+    );
+  },
+  get canReplayCaptureGuide() {
+    return (
+      this.step === "capture" &&
+      !this.collectionCapture &&
+      !this.familyCamera &&
+      !this.guidedLens &&
+      !this.busy
+    );
+  },
+  get showCaptureGuide() {
+    return (
+      this.page === "camera" &&
+      this.step === "capture" &&
+      !this.collectionCapture &&
+      !this.familyCamera &&
+      !this.guidedLens &&
+      !this.panel &&
+      this.captureGuideStep >= 1 &&
+      this.captureGuideStep <= 3
+    );
+  },
+  get captureSpec() {
+    return this.specFor({
+      specId: this.captureSpecId || this.creationContext?.specId || "one",
+    });
+  },
+  get captureSizeLabel() {
+    const spec = this.captureSpec;
+    return spec.name + " · " + spec.mm;
+  },
+  get captureBackgroundState() {
+    const preferred =
+      this.captureBackground !== null && this.captureBackground !== undefined
+        ? this.captureBackground
+        : this.creationContext?.intent === "specification"
+          ? this.creationContext.background
+          : "#438bc6";
+    return specificationBackgroundState(
+      this.captureSpec.id,
+      preferred,
+      this.specs,
+      this.colors,
+    );
+  },
   get quickSpecs() {
     return this.specs.filter((spec) =>
       ["one", "two", "small-two"].includes(spec.id),
@@ -471,6 +563,14 @@ registerController("cameraStudio", () => ({
   },
   get taskSheet() {
     return ["photoCheck", "makingFailure"].includes(this.panel);
+  },
+  get inlineConfirmationProgress() {
+    return (
+      this.step === "confirm" &&
+      ((this.panel === "photoCheck" &&
+        ["checking", "passed"].includes(this.detection?.status)) ||
+        this.panel === "making")
+    );
   },
   get checking() {
     return this.draft?.status === "checking";
@@ -796,6 +896,8 @@ registerController("cameraStudio", () => ({
     this.cameraError = "";
     this.editingFrom = "camera";
     this.creationContext = null;
+    this.captureSpecId = null;
+    this.captureBackground = null;
     this.step = "capture";
     this.restoring = false;
     this.restoreId = null;
@@ -927,6 +1029,7 @@ registerController("cameraStudio", () => ({
       this.restoreId = null;
       this.stopCamera();
       this.panel = null;
+      this.captureGuideStep = 0;
       return;
     }
     const requested = q.get("camera") || "capture";
@@ -937,6 +1040,8 @@ registerController("cameraStudio", () => ({
       });
       if (selection) {
         this.creationContext = { intent: "specification", ...selection };
+        this.captureSpecId = selection.specId;
+        this.captureBackground = selection.background;
         this.returnTo = cameraReturnPath(
           q.get("back"),
           "/?page=specifications",
@@ -970,9 +1075,14 @@ registerController("cameraStudio", () => ({
     this.step = next !== "capture" && !this.draft ? "capture" : next;
     this.cameraStep = this.step;
     if (requested !== this.step) this.route(this.step, true);
-    if (this.step !== "capture") this.stopCamera();
-    else if (this.cameraAllowed && !liveCameraStream && !this.cameraStarting)
-      this.$nextTick(() => this.startCamera());
+    if (this.step !== "capture") {
+      this.stopCamera();
+      this.captureGuideStep = 0;
+    } else {
+      this.maybeStartCaptureGuide();
+      if (this.cameraAllowed && !liveCameraStream && !this.cameraStarting)
+        this.$nextTick(() => this.startCamera());
+    }
   },
   async restore(id, next) {
     if (this.restoring && this.restoreId === id) return;
@@ -1424,10 +1534,16 @@ registerController("cameraStudio", () => ({
         this.returnTo,
       );
       this.editingFrom = context.cameraCaller || context.intent || "camera";
-      if (context.cameraCreationContext)
+      if (context.cameraCreationContext) {
         this.creationContext = {
           ...context.cameraCreationContext,
         };
+        if (context.cameraCreationContext.intent === "specification") {
+          this.captureSpecId = context.cameraCreationContext.specId || null;
+          this.captureBackground =
+            context.cameraCreationContext.background ?? null;
+        }
+      }
       await this.newDraft(
         context.photoSource === "camera" ? "camera" : "phone",
         photo,
@@ -1659,10 +1775,23 @@ registerController("cameraStudio", () => ({
         : !this.collectionCapture &&
             this.creationContext?.intent === "specification"
           ? {
-              specId: this.creationContext.specId,
-              background: this.creationContext.background,
+              specId: this.captureSpecId || this.creationContext.specId,
+              background:
+                this.captureBackground !== null &&
+                this.captureBackground !== undefined
+                  ? this.captureBackground
+                  : this.creationContext.background,
             }
-          : null;
+          : !this.collectionCapture &&
+              (this.captureSpecId || this.captureBackground !== null)
+            ? {
+                specId: this.captureSpecId || "one",
+                background:
+                  this.captureBackground !== null
+                    ? this.captureBackground
+                    : "#438bc6",
+              }
+            : null;
     const preset = this.specFor(selected);
     const background = this.collectionCapture
       ? "#438bc6"
@@ -1779,6 +1908,8 @@ registerController("cameraStudio", () => ({
     if (this.draft.status !== "failed") this.error = "";
     for (const key of keys)
       if (Object.hasOwn(values, key)) this.draft[key] = values[key];
+    this.captureSpecId = this.draft.specId;
+    this.captureBackground = this.draft.background;
     const spec = this.spec;
     this.draft.specificationSnapshot = { ...spec };
     this.draft.backgroundSnapshot = state.colors.find(
@@ -1806,6 +1937,59 @@ registerController("cameraStudio", () => ({
       this[key] = "";
     }
     await this.persistConfirmationSettings();
+  },
+  maybeStartCaptureGuide() {
+    if (
+      this.page !== "camera" ||
+      this.step !== "capture" ||
+      this.collectionCapture ||
+      this.familyCamera ||
+      this.guidedLens ||
+      this.panel
+    ) {
+      this.captureGuideStep = 0;
+      return;
+    }
+    if (!readCaptureGuideSeen() && this.captureGuideStep === 0) {
+      this.captureGuideStep = 1;
+    }
+  },
+  openCaptureGuide() {
+    if (!this.canReplayCaptureGuide || this.panel) return;
+    this.captureGuideStep = 1;
+  },
+  nextCaptureGuideStep() {
+    if (!this.showCaptureGuide) return;
+    if (this.captureGuideStep < 3) {
+      this.captureGuideStep += 1;
+      return;
+    }
+    this.completeCaptureGuide();
+  },
+  prevCaptureGuideStep() {
+    if (!this.showCaptureGuide) return;
+    if (this.captureGuideStep > 1) this.captureGuideStep -= 1;
+  },
+  skipCaptureGuide() {
+    this.completeCaptureGuide();
+  },
+  completeCaptureGuide() {
+    this.captureGuideStep = 0;
+    writeCaptureGuideSeen();
+  },
+  setCaptureBackground(value) {
+    if (!this.canConfigureCapture) return;
+    if (
+      value === this.captureBackground ||
+      !specificationSelection(
+        this.captureSpec.id,
+        value,
+        this.specs,
+        this.colors,
+      )
+    )
+      return;
+    this.captureBackground = value;
   },
   async setConfirmationSpec(id) {
     if (id === this.draft?.specId || !this.specs.some((spec) => spec.id === id))
@@ -2372,10 +2556,11 @@ registerController("cameraStudio", () => ({
     this.focusStageTitle();
   },
   openPanel(name) {
-    if (this.busy || !this.draft) return;
+    if (this.busy) return;
     if (name === "spec") {
-      if (!this.canConfigureConfirmation) return;
+      if (!this.canConfigureConfirmation && !this.canConfigureCapture) return;
     } else if (
+      !this.draft ||
       name !== "payment" ||
       this.step !== "editor" ||
       this.draft.status !== "ready" ||
@@ -2385,7 +2570,13 @@ registerController("cameraStudio", () => ({
       return;
     this.error = "";
     this.previousFocus = document.activeElement;
-    this.fields = { ...this.draft };
+    this.fields =
+      name === "spec" && this.step === "capture"
+        ? {
+            specId: this.captureSpec.id,
+            background: this.captureBackgroundState.background,
+          }
+        : { ...this.draft };
     this.panel = name;
     this.focusCameraDialog();
   },
@@ -2410,10 +2601,27 @@ registerController("cameraStudio", () => ({
     });
   },
   async applyPanel() {
-    if (this.busy || this.panel !== "spec" || !this.canConfigureConfirmation)
+    if (
+      this.busy ||
+      this.panel !== "spec" ||
+      (!this.canConfigureConfirmation && !this.canConfigureCapture)
+    )
       return;
     if (this.sizePanelError) {
       this.error = this.sizePanelError;
+      return;
+    }
+    if (this.step === "capture") {
+      const nextSpecId = this.fields.specId || "one";
+      const nextBg = specificationBackgroundState(
+        nextSpecId,
+        this.fields.background,
+        this.specs,
+        this.colors,
+      ).background;
+      this.captureSpecId = nextSpecId;
+      this.captureBackground = nextBg;
+      this.closePanel();
       return;
     }
     const values = { ...this.fields, scale: 1, offsetX: 0, offsetY: 0 };
@@ -2428,6 +2636,33 @@ registerController("cameraStudio", () => ({
     this.fields.offsetX = 0;
     this.fields.offsetY = 0;
     this.cropPointers = {};
+  },
+  async selectSpecFromSheet(id) {
+    if (
+      this.busy ||
+      this.panel !== "spec" ||
+      !this.specs.some((spec) => spec.id === id) ||
+      (!this.canConfigureCapture && !this.canConfigureConfirmation)
+    )
+      return;
+    const currentBg =
+      this.step === "capture"
+        ? this.captureBackgroundState.background
+        : this.draft?.background;
+    const nextState = specificationBackgroundState(
+      id,
+      currentBg,
+      this.specs,
+      this.colors,
+    );
+    this.error = "";
+    this.fields.specId = id;
+    this.fields.background = nextState.background;
+    this.fields.scale = 1;
+    this.fields.offsetX = 0;
+    this.fields.offsetY = 0;
+    this.cropPointers = {};
+    await this.applyPanel();
   },
   async discardResult() {
     if (this.busy || this.step !== "editor" || this.panel !== "discardResult")

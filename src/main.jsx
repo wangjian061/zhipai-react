@@ -31,5 +31,6 @@ import "./styles/collection-support.css";
 import "./styles/personal-business.css";
 import "./styles/feedback.css";
 import "./styles/teacher.css";
+import "./styles/i18n.css";
 initializeStores();
 createRoot(document.getElementById("root")).render(<App />);

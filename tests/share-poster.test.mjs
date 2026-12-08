@@ -45,4 +45,27 @@ test("supplied QR stays unchanged and scans inside the exported full poster", ()
       ?.data,
     url,
   );
+
+  // English poster variant also preserves QR scannability, Zpai brand, and unique gradient IDs
+  const enMarkup = createSharePoster(null, assets, { lang: "en" });
+  assert.ok(enMarkup.includes(assets.qr));
+  assert.ok(enMarkup.includes("Zpai"));
+  assert.ok(enMarkup.includes("ID Photos"));
+  assert.ok(enMarkup.includes("Scan to Try Zpai"));
+  assert.ok(markup.includes('id="share-paper-zh"'));
+  assert.ok(enMarkup.includes('id="share-paper-en"'));
+  const enPng = new Resvg(enMarkup, {
+    fitTo: { mode: "width", value: 1280 },
+    font: { loadSystemFonts: true },
+  })
+    .render()
+    .asPng();
+  const enRaster = PNG.sync.read(enPng);
+  assert.equal(enRaster.width, 1280);
+  assert.equal(enRaster.height, 1760);
+  assert.equal(
+    decode(new Uint8ClampedArray(enRaster.data), enRaster.width, enRaster.height)
+      ?.data,
+    url,
+  );
 });

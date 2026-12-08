@@ -1,6 +1,7 @@
 import { recentPhotos } from "../domain/photo-actions.js";
 import { APP_CURRENT_VERSION } from "../domain/my.js";
 import { resolveTeacherIdentity, openTeacherWorkbench } from "../domain/teacher.js";
+import { getStore } from "../runtime/state.js";
 import MyPhotoShowcase from "./MyPhotoShowcase.jsx";
 import React from "react";
 
@@ -14,7 +15,7 @@ function Icon({ name, ...props }) {
 
 // 机构采集管理特别入口卡：仅机构管理员/老师账号可见，带知拍品牌蓝底色与几何花纹，独立一行展示。
 export function TeacherEntry({ identity }) {
-  if (!identity) return null;
+  if (!identity || getStore("i18n")?.isEnglish) return null;
   const ongoing = identity.ongoingCount || 0;
   return (
     <div className="my-teacher-entry">
@@ -59,10 +60,10 @@ export function TeacherEntry({ identity }) {
 export default function MyOverview({ scope: s }) {
   if (s.myView !== "overview") return null;
   const account = s.$store.account;
-  const teacherIdentity = resolveTeacherIdentity(
-    account,
-    s.$store.teacher?.tasks,
-  );
+  const isEnglish = !!(s.$store.i18n?.isEnglish ?? getStore("i18n")?.isEnglish);
+  const teacherIdentity = isEnglish
+    ? null
+    : resolveTeacherIdentity(account, s.$store.teacher?.tasks);
   const library = s.$store.photoLibrary || { finished: [], ready: true };
   const recent = recentPhotos(library);
   const groups = [
@@ -92,7 +93,7 @@ export default function MyOverview({ scope: s }) {
         {
           title: "切换语言",
           icon: "language",
-          detail: "简体中文",
+          detail: s.$store.i18n?.label || "简体中文",
           action: () => s.showPanel("language"),
         },
         {

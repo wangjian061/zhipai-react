@@ -1,0 +1,220 @@
+/* English locale responsive typography & single-line safeguards (only active under en-US). */
+.my-language-note {
+  margin: 14px 0 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ui-muted, #64748b);
+}
+
+/* Single-line CTA & action buttons */
+.phone[data-locale="en-US"] :is(
+  .primary-button,
+  .camera-outline-button,
+  .ui-button-primary,
+  .ui-button-secondary,
+  .album-empty-cta,
+  .my-showcase-btn,
+  .print-primary,
+  .print-previous,
+  .collection-primary,
+  .keepsake-preview-actions button,
+  .graduate-action-pair > button,
+  .camera-confirm-actions > button,
+  .camera-workflow-dialog-actions > button,
+  .album-library-actions button,
+  .album-actions button,
+  .delete-confirm-actions button,
+  .document-viewer-actions button,
+  .family-photo-management-actions button,
+  .collection-support-actions > *,
+  .association-service-actions > *,
+  .collection-code-shortcut button > span,
+  .collection-example-pagination button
+) {
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* Home brand header & cards */
+.phone[data-locale="en-US"] .home-brand-header {
+  padding-bottom: 10px;
+}
+.phone[data-locale="en-US"] .home-brand-tagline {
+  justify-content: flex-start;
+  min-height: 40px;
+  margin-top: 2px;
+}
+.phone[data-locale="en-US"] .home-collection-category strong,
+.phone[data-locale="en-US"] .home-keepsake-entry strong {
+  font-size: 14px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.phone[data-locale="en-US"] .home-collection-category span:not(.home-collection-keyword):not(.home-collection-art):not(.home-collection-caption) {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.phone[data-locale="en-US"] .utility-grid-item-label,
+.phone[data-locale="en-US"] .utility-grid button strong,
+.phone[data-locale="en-US"] .home-tools button strong,
+.phone[data-locale="en-US"] .tool span {
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* Keepsakes, postcards, stamps & print horizontal thumbnail rails */
+.phone[data-locale="en-US"] .keepsake-choice-rail > button {
+  white-space: nowrap;
+  font-size: 11px;
+  letter-spacing: -0.01em;
+}
+.phone[data-locale="en-US"] .postcard-template-rail > button,
+.phone[data-locale="en-US"] .keepsake-choice-rail.print-gallery-rail > button {
+  flex: 0 0 max(72px, calc((100% - 24px) / 4));
+}
+
+/* Navigation, bottom tabs, segmented controls & camera HUD */
+.phone[data-locale="en-US"] .tool-navigation h1 {
+  font-size: 16px;
+}
+.phone[data-locale="en-US"] .camera-spec-capsule {
+  font-size: 12px;
+  max-width: 214px;
+}
+.phone[data-locale="en-US"] .camera-confirm-actions > button {
+  font-size: 14px;
+  padding-inline: 12px;
+}
+.phone[data-locale="en-US"] .tabbar .liquid-tab-label,
+.phone[data-locale="en-US"] .tab span,
+.phone[data-locale="en-US"] .camera-tab span,
+.phone[data-locale="en-US"] .scan-tab span,
+.phone[data-locale="en-US"] .university-dock button,
+.phone[data-locale="en-US"] .university-dock span,
+.phone[data-locale="en-US"] .collection-school-dock button,
+.phone[data-locale="en-US"] .collection-school-dock button span {
+  font-size: 11px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.phone[data-locale="en-US"] .ui-segmented-control span,
+.phone[data-locale="en-US"] .collection-message-tabs button,
+.phone[data-locale="en-US"] .collection-project-filters button > span,
+.phone[data-locale="en-US"] .collection-record-filters--tabs > button,
+.phone[data-locale="en-US"] .university-print-switch > button,
+.phone[data-locale="en-US"] .print-order-filters > button {
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+/* Album segmented tabs & photo tool bar */
+.phone[data-locale="en-US"] .album-space-tabs button,
+.phone[data-locale="en-US"] .album-space-tabs span,
+.phone[data-locale="en-US"] .photo-tools button {
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+
+/* My showcase, quick actions & institutional stats */
+.phone[data-locale="en-US"] .my-photo-title {
+  line-height: 20px;
+  height: 20px;
+}
+.phone[data-locale="en-US"] .my-photo-hint {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 16px;
+  height: 32px;
+}
+.phone[data-locale="en-US"] .my-photo-cta,
+.phone[data-locale="en-US"] .my-photo-link {
+  white-space: nowrap;
+}
+.phone[data-locale="en-US"] .my-showcase-actions {
+  gap: 6px;
+}
+.phone[data-locale="en-US"] .my-showcase-btn {
+  font-size: 12px;
+  padding-inline: 10px;
+}
+.phone[data-locale="en-US"] .teacher-stat-grid strong,
+.phone[data-locale="en-US"] .teacher-stat-grid span {
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* Login OAuth provider icons */
+.phone[data-locale="en-US"] .account-providers button {
+  min-width: 72px;
+  white-space: nowrap;
+}
+
+/* Tools, print, keepsakes & orders */
+.phone[data-locale="en-US"] .tool-spec-list button,
+.phone[data-locale="en-US"] .tool-spec-list small,
+.phone[data-locale="en-US"] .tool-format-list button,
+.phone[data-locale="en-US"] .tool-format-list small,
+.phone[data-locale="en-US"] .tool-source-tabs button,
+.phone[data-locale="en-US"] .tool-photo-heading > span,
+.phone[data-locale="en-US"] .tool-outfit-list button,
+.phone[data-locale="en-US"] .print-template-option strong,
+.phone[data-locale="en-US"] .print-fulfillment > span {
+  white-space: nowrap;
+}
+.phone[data-locale="en-US"] .tool-spec-list small,
+.phone[data-locale="en-US"] .tool-format-list small {
+  font-size: 10.5px;
+  letter-spacing: -0.01em;
+}
+.phone[data-locale="en-US"] .tool-outfit-list button {
+  flex: 0 0 104px;
+}
+.phone[data-locale="en-US"] .print-fulfillment > span {
+  font-size: 11px;
+  letter-spacing: -0.01em;
+}
+.phone[data-locale="en-US"] .tool-watermark {
+  white-space: normal;
+  max-width: calc(100% - 24px);
+  text-align: center;
+}
+.phone[data-locale="en-US"] .print-pay-actions > .print-previous,
+.phone[data-locale="en-US"] .print-pay-actions > .print-primary,
+.phone[data-locale="en-US"] .keepsake-preview-actions button {
+  padding-inline: 10px;
+  font-size: 13.5px;
+}
+.phone[data-locale="en-US"] .keepsake-crop-toolbar > p {
+  white-space: normal;
+  line-height: 1.3;
+}
+.phone[data-locale="en-US"] .stamp-spec-row,
+.phone[data-locale="en-US"] .keepsake-spec-row,
+.phone[data-locale="en-US"] .print-spec-row {
+  gap: 12px;
+  align-items: flex-start;
+}
+.phone[data-locale="en-US"] .stamp-spec-row > span:first-child,
+.phone[data-locale="en-US"] .keepsake-spec-row > span:first-child,
+.phone[data-locale="en-US"] .print-spec-row > span:first-child {
+  flex: none;
+}
+
+/* Status pills & badges */
+.phone[data-locale="en-US"] .university-status,
+.phone[data-locale="en-US"] .association-org-status,
+.phone[data-locale="en-US"] .collection-directory-status,
+.phone[data-locale="en-US"] .collection-record-status,
+.phone[data-locale="en-US"] .graduate-print-state,
+.phone[data-locale="en-US"] .filled-badge,
+.phone[data-locale="en-US"] .collection-shoot-recommend {
+  white-space: nowrap;
+  font-size: 11.5px;
+}

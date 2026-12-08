@@ -1,50 +1,373 @@
-/* Focused photo task: one preparation surface, one read-only result, one modal. */
+/* Focused photo task: full-screen dark studio confirmation continuing the viewfinder seamlessly. */
 .camera-page[data-step="confirm"] {
-  background: var(--ui-canvas);
+  background: #0b101b;
+  color: #fff;
 }
-.camera-confirm .camera-confirm-scroll {
-  padding: 16px 20px 24px;
+.camera-confirm--immersive {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  background:
+    radial-gradient(circle at 50% 34%, rgb(29 52 98 / 28%), transparent 62%),
+    #0b101b;
+  color: #fff;
+  overflow: hidden;
 }
-.camera-confirm .camera-confirm-scroll .capture-confirm-photo {
+.camera-confirm-stage {
+  position: absolute;
+  top: calc(var(--device-status-height, 16px) + 64px);
+  left: 22px;
+  right: 22px;
+  bottom: calc(196px + env(safe-area-inset-bottom, 0px));
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.camera-confirm--immersive .capture-confirm-photo {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: min(
-    100%,
-    clamp(170px, calc(var(--device-screen-height, 874px) * 0.23), 214px)
-  );
-  aspect-ratio: 5 / 7;
-  height: auto;
+  width: 100%;
+  height: 100%;
   min-height: 0;
   max-height: none;
-  margin: 0 auto;
+  margin: 0;
   padding: 0;
-  background: #e9edf3;
+  background: transparent;
   border: 0;
-  border-radius: 0;
+  border-radius: 12px;
   box-shadow: none;
+  overflow: visible;
 }
-.camera-confirm .capture-confirm-photo img {
-  position: absolute;
-  inset: 0;
+.camera-confirm--immersive .capture-confirm-photo[data-sized] {
+  width: min(100cqw, calc(100cqh * var(--frame-ratio, 0.7143)));
+  height: min(100cqh, calc(100cqw / var(--frame-ratio, 0.7143)));
+  border: 1px solid rgb(255 255 255 / 26%);
+  background: rgb(16 23 38 / 88%);
+  box-shadow: 0 22px 52px -18px rgb(0 0 0 / 82%);
+  transition:
+    width 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.camera-confirm--immersive .capture-confirm-photo[data-progress="checking"] .capture-frame-corner {
+  animation: camera-confirm-reticle 1.85s ease-in-out infinite alternate;
+}
+.camera-confirm--immersive .capture-confirm-photo[data-sized][data-progress="making"] {
+  border-color: color-mix(in srgb, var(--make-aura, #438bc6) 72%, rgb(255 255 255 / 36%));
+  box-shadow:
+    0 22px 52px -18px rgb(0 0 0 / 82%),
+    0 0 0 1px color-mix(in srgb, var(--make-aura, #438bc6) 36%, transparent);
+}
+.camera-confirm--immersive .capture-confirm-photo img {
+  position: static;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 20px 48px -18px rgb(0 0 0 / 78%);
+  background: transparent;
+}
+.camera-confirm--immersive .capture-confirm-photo[data-sized] img {
   width: 100%;
   height: 100%;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
-  background: transparent;
+  object-position: center;
+  box-shadow: none;
 }
-.camera-confirm .camera-stage-hint {
-  margin: 12px 0 0;
+.camera-confirm-fx-clip {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+  z-index: 2;
+}
+.camera-confirm-scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 26px;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgb(125 211 252 / 12%) 72%,
+    rgb(224 242 254 / 52%) 96%,
+    rgb(255 255 255 / 92%) 100%
+  );
+  border-bottom: 1.5px solid rgb(255 255 255 / 90%);
+  box-shadow: 0 2px 10px rgb(125 211 252 / 34%);
+  animation: camera-confirm-scan 1.85s ease-in-out infinite alternate;
+}
+.camera-confirm-make-sheen {
+  position: absolute;
+  inset: -18%;
+  background: linear-gradient(
+    120deg,
+    transparent 36%,
+    rgb(255 255 255 / 10%) 46%,
+    rgb(255 255 255 / 24%) 50%,
+    rgb(255 255 255 / 10%) 54%,
+    transparent 64%
+  );
+  transform: translateX(-68%);
+  animation: camera-confirm-sheen 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.camera-confirm-phase-pill {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(11 16 27 / 78%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  color: #fff;
   font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
 }
-.camera-confirm-actions {
+.camera-confirm-phase-pill > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgb(56 189 248 / 85%);
+  animation: camera-confirm-pulse 1.1s ease-in-out infinite alternate;
+}
+.camera-confirm-phase-pill > i.is-passed {
+  background: #34d399;
+  box-shadow: 0 0 8px rgb(52 211 153 / 85%);
+  animation: none;
+}
+.camera-confirm-progress-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgb(14 20 34 / 82%);
+  border: 1px solid rgb(255 255 255 / 15%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 14px 32px -16px rgb(0 0 0 / 72%);
+}
+.camera-confirm-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.camera-confirm-progress-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.camera-confirm-progress-title strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #fff;
+}
+.camera-confirm-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 10px rgb(56 189 248 / 85%);
+  animation: camera-confirm-pulse 1s ease-in-out infinite alternate;
+}
+.camera-confirm-dot.is-passed {
+  background: #34d399;
+  box-shadow: 0 0 10px rgb(52 211 153 / 85%);
+  animation: none;
+}
+.camera-confirm-spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 26%);
+  border-top-color: #60a5fa;
+  animation: camera-workflow-spin 0.85s linear infinite;
+}
+.camera-confirm-cancel-pill {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 18%);
+  color: rgb(255 255 255 / 92%);
+  font-size: 12px;
+  font-weight: 500;
+}
+.camera-confirm-cancel-pill:active {
+  background: rgb(255 255 255 / 20%);
+}
+.camera-confirm-cancel-pill:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.camera-confirm-target-tag {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  color: rgb(255 255 255 / 84%);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.camera-confirm-check-pills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.camera-confirm-check-pills > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 8%);
+  border: 1px solid rgb(255 255 255 / 12%);
+  color: rgb(255 255 255 / 86%);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.camera-confirm-check-pills > li > em {
+  font-style: normal;
+  color: #7dd3fc;
+  font-weight: 500;
+}
+.camera-confirm-check-pills > li[data-status="passed"] {
+  background: rgb(16 185 129 / 16%);
+  border-color: rgb(52 211 153 / 36%);
+}
+.camera-confirm-check-pills > li[data-status="passed"] > em {
+  color: #6ee7b7;
+}
+.camera-confirm-progress-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 74%);
+}
+.camera-confirm-progress-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+  overflow: hidden;
+}
+.camera-confirm-progress-track > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 44%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #3b82f6, #93c5fd);
+  animation: camera-confirm-track 1.5s ease-in-out infinite;
+}
+.camera-confirm-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 12px;
+  padding: 28px 20px max(22px, env(safe-area-inset-bottom));
+  background: linear-gradient(
+    to top,
+    rgb(9 13 22 / 96%) 0%,
+    rgb(9 13 22 / 84%) 66%,
+    transparent 100%
+  );
 }
-
-.camera-confirm-actions > .primary-button {
-  flex: 1.5;
+.camera-confirm--immersive .camera-stage-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgb(255 255 255 / 72%);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 50%);
+}
+.camera-confirm--immersive .camera-error {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgb(185 28 28 / 28%);
+  border: 1px solid rgb(248 113 113 / 36%);
+  color: #fecaca;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+.camera-confirm--immersive .camera-confirm-dock .camera-stage-actions.camera-confirm-actions {
+  width: 100%;
+  gap: 12px;
+  padding: 2px 0 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.camera-confirm--immersive .camera-confirm-actions > .camera-outline-button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 22%);
+  font-size: 15px;
+  font-weight: 500;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.camera-confirm--immersive .camera-confirm-actions > .camera-outline-button:active:not(:disabled) {
+  background: rgb(255 255 255 / 22%);
+}
+.camera-confirm--immersive .camera-confirm-actions > .camera-outline-button:disabled {
+  background: rgb(255 255 255 / 8%);
+  color: rgb(255 255 255 / 45%);
+  border-color: rgb(255 255 255 / 12%);
+}
+.camera-confirm--immersive .camera-confirm-actions > .primary-button {
+  flex: 1.45;
+  min-height: 48px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: 0 10px 24px -10px rgb(0 50 255 / 72%);
+}
+.camera-confirm--immersive .camera-confirm-actions > .primary-button:disabled {
+  background: rgb(255 255 255 / 12%);
+  color: rgb(255 255 255 / 44%);
+  box-shadow: none;
 }
 .camera-result-heading {
   text-align: center;
@@ -225,9 +548,61 @@
     transform: rotate(360deg);
   }
 }
+@keyframes camera-confirm-scan {
+  from {
+    transform: translateY(-12%);
+  }
+  to {
+    transform: translateY(calc(100cqh - 24px));
+  }
+}
+@keyframes camera-confirm-sheen {
+  0% {
+    transform: translateX(-68%);
+  }
+  100% {
+    transform: translateX(68%);
+  }
+}
+@keyframes camera-confirm-reticle {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes camera-confirm-pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+@keyframes camera-confirm-track {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .camera-workflow-dialog,
-  .camera-making-indicator {
+  .camera-making-indicator,
+  .camera-confirm-scan-beam,
+  .camera-confirm-make-sheen,
+  .camera-confirm-phase-pill > i,
+  .camera-confirm-dot,
+  .camera-confirm-spinner,
+  .camera-confirm-progress-track > span,
+  .camera-confirm--immersive .capture-confirm-photo[data-progress="checking"] .capture-frame-corner {
     animation: none;
+  }
+  .camera-confirm--immersive .capture-confirm-photo[data-sized] {
+    transition: none;
   }
 }

@@ -18,7 +18,7 @@ function TaskChecks({ checks }) {
     <ul className="camera-check-items" aria-label="照片检测项">
       {checks.map((item) => (
         <li key={item.id} data-status={item.status}>
-          <span>{item.label}</span>
+          <span data-i18n-dynamic="true">{item.label}</span>
           <span className="camera-check-status">
             {item.status === "passed"
               ? "符合要求"
@@ -35,7 +35,8 @@ function TaskChecks({ checks }) {
 }
 
 export default function CameraTaskSheet({ scope: s }) {
-  if (s.page !== "camera" || !s.taskSheet) return null;
+  if (s.page !== "camera" || !s.taskSheet || s.inlineConfirmationProgress)
+    return null;
   const makingFailed = s.panel === "makingFailure";
   const knownMakingFailure = ["photo", "service"].includes(
     s.draft?.failureKind,
@@ -141,7 +142,7 @@ export default function CameraTaskSheet({ scope: s }) {
                     : "当前照片不符合制作要求，暂时无法开始制作。"}
                 </p>
                 {makingFailed && (
-                  <div id="camera-task-failure-reasons">
+                  <div id="camera-task-failure-reasons" data-i18n-dynamic="true">
                     {reasons.map((reason, index) => (
                       <p key={index}>{reason}</p>
                     ))}

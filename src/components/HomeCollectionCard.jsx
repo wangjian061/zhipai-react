@@ -1,27 +1,38 @@
 import { collectionHistoryState, universityPath } from "../domain/collection-history.js";
 import React from "react";
+import { getStore } from "../runtime/state.js";
+
 const entries = [
   {
     category: "graduate",
     href: universityPath,
     title: "毕业生采集",
     subtitle: "毕业图像采集",
+    enKeyword: "Graduates",
+    enSuffix: "",
+    enSubtitle: "Graduation photo",
     asset: "graduate",
   },
   {
     category: "enrollment",
     title: "新生采集",
     subtitle: "大学入学证照",
+    enKeyword: "Freshmen",
+    enSuffix: "",
+    enSubtitle: "Enrollment photo",
     asset: "enrollment",
   },
   {
     category: "association",
     title: "其它采集",
     subtitle: "机构行业证照",
+    enTitle: "Others",
+    enSubtitle: "Work & org photo",
     asset: "other",
   },
 ];
 export default function HomeCollectionCard() {
+  const isEnglish = !!getStore("i18n")?.isEnglish;
   return (
     <section
       className="collection-card home-collection-card home-collection-categories"
@@ -67,7 +78,18 @@ export default function HomeCollectionCard() {
             </span>
             <span className="home-collection-caption">
               <strong>
-                {item.category === "association" ? (
+                {isEnglish ? (
+                  item.category === "association" ? (
+                    item.enTitle
+                  ) : (
+                    <>
+                      <span className="home-collection-keyword">
+                        {item.enKeyword}
+                      </span>
+                      {item.enSuffix}
+                    </>
+                  )
+                ) : item.category === "association" ? (
                   item.title
                 ) : (
                   <>
@@ -78,7 +100,7 @@ export default function HomeCollectionCard() {
                   </>
                 )}
               </strong>
-              <span>{item.subtitle}</span>
+              <span>{isEnglish ? item.enSubtitle : item.subtitle}</span>
             </span>
           </a>
         ))}

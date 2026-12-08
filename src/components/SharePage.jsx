@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import SegmentedControl from "./SegmentedControl.jsx";
+
 function Icon({ name }) {
   return (
     <svg aria-hidden="true">
@@ -6,9 +8,91 @@ function Icon({ name }) {
     </svg>
   );
 }
+
+const POSTER_META = {
+  zh: {
+    label: "中文",
+    ariaLabel: "中文分享海报，包含可扫描的访问二维码",
+  },
+  en: {
+    label: "English",
+    ariaLabel: "English share poster with scannable QR code",
+  },
+};
+
 export default function SharePage({ scope: s }) {
+  const railRef = useRef(null);
+  const slideRefs = useRef({});
+  const scrollFrame = useRef(0);
+  const order = s.posterOrder || ["zh", "en"];
+  const activeLang = s.activePosterLang || order[0];
+  const variants = s.posterVariants || {};
+  const hasPosters = Boolean(variants.zh?.markup || variants.en?.markup);
+
+  const scrollToLang = (lang, smooth = true) => {
+    const rail = railRef.current;
+    const slide = slideRefs.current[lang];
+    if (!rail || !slide) return;
+    const targetLeft =
+      slide.offsetLeft - (rail.clientWidth - slide.clientWidth) / 2;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    rail.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: smooth && !reduced ? "smooth" : "auto",
+    });
+  };
+
+  useEffect(() => {
+    if (s.myView !== "share" || !hasPosters) return;
+    scrollToLang(activeLang, false);
+  }, [s.myView, hasPosters, order.join(",")]);
+
+  useEffect(
+    () => () => {
+      if (scrollFrame.current) cancelAnimationFrame(scrollFrame.current);
+    },
+    [],
+  );
+
   if (s.myView !== "share") return null;
+
   const busy = s.posterLoading || !s.posterBlob || s.saving || s.sharing;
+  const switchOptions = order.map((lang) => ({
+    value: lang,
+    label: POSTER_META[lang].label,
+  }));
+
+  const handleSelect = (lang) => {
+    s.selectPosterLang(lang);
+    scrollToLang(lang, true);
+  };
+
+  const handleRailScroll = () => {
+    if (scrollFrame.current) cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = requestAnimationFrame(() => {
+      const rail = railRef.current;
+      if (!rail) return;
+      const center = rail.scrollLeft + rail.clientWidth / 2;
+      let closestLang = activeLang;
+      let closestDist = Infinity;
+      for (const lang of order) {
+        const slide = slideRefs.current[lang];
+        if (!slide) continue;
+        const slideCenter = slide.offsetLeft + slide.clientWidth / 2;
+        const dist = Math.abs(slideCenter - center);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closestLang = lang;
+        }
+      }
+      if (closestLang !== activeLang) {
+        s.selectPosterLang(closestLang);
+      }
+    });
+  };
+
   return (
     <div className="share-page">
       <header className="share-header">
@@ -18,13 +102,71 @@ export default function SharePage({ scope: s }) {
         <h1>{s.shareEntry ? `分享${s.shareEntry.title}` : "分享知拍"}</h1>
       </header>
       <main className="share-preview-area">
-        {s.posterMarkup && (
+        {hasPosters && !s.posterError && (
+          <div className="share-poster-switch" data-i18n-dynamic="true">
+            <SegmentedControl
+              label="分享海报语言"
+              options={switchOptions}
+              value={activeLang}
+              onChange={handleSelect}
+            />
+          </div>
+        )}
+        {hasPosters && !s.posterError && (
+          <div className="share-poster-stage" data-i18n-dynamic="true">
+            <div
+              ref={railRef}
+              className="share-poster-carousel"
+              onScroll={handleRailScroll}
+            >
+              {order.map((lang) => {
+                const markup = variants[lang]?.markup || "";
+                const isActive = activeLang === lang;
+                return (
+                  <div
+                    key={lang}
+                    ref={(node) => {
+                      slideRefs.current[lang] = node;
+                    }}
+                    className="share-poster-slide"
+                    data-active={isActive}
+                    onClick={() => {
+                      if (!isActive) handleSelect(lang);
+                    }}
+                  >
+                    <div
+                      className="share-poster"
+                      role="img"
+                      aria-label={POSTER_META[lang].ariaLabel}
+                      dangerouslySetInnerHTML={{ __html: markup }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {hasPosters && !s.posterError && (
           <div
-            className="share-poster"
-            role="img"
-            aria-label="分享海报，包含可扫描的访问二维码"
-            dangerouslySetInnerHTML={{ __html: s.posterMarkup }}
-          />
+            className="share-poster-dots"
+            role="tablist"
+            aria-label="切换分享海报"
+            data-i18n-dynamic="true"
+          >
+            {order.map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                role="tab"
+                aria-selected={activeLang === lang}
+                aria-label={POSTER_META[lang].label}
+                className="share-poster-dot"
+                onClick={() => handleSelect(lang)}
+              >
+                <span aria-hidden="true" />
+              </button>
+            ))}
+          </div>
         )}
         {s.posterLoading && (
           <p className="share-loading" role="status">

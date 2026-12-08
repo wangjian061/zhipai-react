@@ -347,7 +347,7 @@ components:
 - **全项目禁用付费字体**。页面、宣传头图与导出物仅使用系统字体或来源与许可证清晰的免费商用开源字体（如 SIL OFL 1.1）。
 - **Web 端正文栈**：`"Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif`（调用系统本机字体，不打包或远程加载付费字体文件）。
 - **三端原生字体**：iOS 使用 `PingFang SC` + `SF Pro`（数字）；Android 使用 `Noto Sans CJK SC` / 厂商系统默认无衬线；鸿蒙使用 `HarmonyOS Sans SC`。
-- **品牌手写字稿**：首页标语「拍照片，用知拍！」使用龙藏体（Long Cang Regular，SIL OFL 1.1）转本地 SVG 路径（[授权记录](docs/assets/home-brand-tagline.md)）；明信片模板使用霞鹜文楷轻便版与思源黑体（SIL OFL 1.1）。
+- **品牌手写字稿**：首页中文标语「拍照片，用知拍！」使用龙藏体（Long Cang Regular，SIL OFL 1.1）转本地 SVG 路径，英文标语「Snap it with Zpai!」使用 Caveat（Regular 400，SIL OFL 1.1）转本地 SVG 路径（[授权记录](docs/assets/home-brand-tagline.md)）；明信片模板使用霞鹜文楷轻便版与思源黑体（SIL OFL 1.1）。
 - **等宽数字**：所有金额、像素尺寸、毫米尺寸、日期时间、订单编号、手机号及计数角标必须启用 `font-variant-numeric: tabular-nums`（三端启用等宽数字特性），防止数字跳动错位。
 
 ### 3.2 字重标准（三端统一四档）

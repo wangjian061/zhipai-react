@@ -357,7 +357,7 @@ export default function TeacherWorkbench({
             {(item.name || "人").slice(0, 1)}
           </span>
           <span className="teacher-student-copy">
-            <strong>{item.name}</strong>
+            <strong data-i18n-dynamic="true">{item.name}</strong>
             <small>{detail}</small>
           </span>
           <StatusPill meta={meta} />
@@ -371,7 +371,7 @@ export default function TeacherWorkbench({
     <FeedbackToast message={store.toast} tone={store.toastTone} />
   ) : null;
 
-  if (!active || !identity) return toast;
+  if (!active || !identity || s.$store.i18n?.isEnglish) return toast;
 
   return (
     <>
@@ -478,7 +478,7 @@ export default function TeacherWorkbench({
                           onClick={() => openTeacherTask(item.id)}
                         >
                           <span className="teacher-task-top">
-                            <strong>{item.title}</strong>
+                            <strong data-i18n-dynamic="true">{item.title}</strong>
                             <StatusPill
                               meta={meta}
                               live={item.status === "ongoing"}
@@ -585,16 +585,20 @@ export default function TeacherWorkbench({
                   aria-label="任务进度汇总"
                 >
                   <header className="teacher-overview-head">
-                    <strong>{task.title}</strong>
+                    <strong data-i18n-dynamic="true">{task.title}</strong>
                     <StatusPill
                       meta={taskMeta}
                       live={task.status === "ongoing"}
                     />
                   </header>
                   <p className="teacher-task-sub">
-                    {task.specialType} ·{" "}
-                    {task.collectMode === "list" ? "名单采集" : "开放采集"} ·
-                    截止 {task.endDate}
+                    <span data-i18n-dynamic="true">{task.specialType}</span>
+                    {" · "}
+                    <span>
+                      {task.collectMode === "list" ? "名单采集" : "开放采集"}
+                    </span>
+                    {" · "}
+                    <span>{`截止 ${task.endDate}`}</span>
                   </p>
                   {!isOpenTask && taskCounts.total > 0 ? (
                     <div className="teacher-task-progress">
@@ -743,14 +747,12 @@ export default function TeacherWorkbench({
                     ) : null}
                     <div>
                       <dt>采集时间</dt>
-                      <dd>
-                        {task.startDate} 至 {task.endDate}
-                      </dd>
+                      <dd>{`${task.startDate} 至 ${task.endDate}`}</dd>
                     </div>
                     {task.specLabel ? (
                       <div>
                         <dt>照片规格</dt>
-                        <dd>{task.specLabel}</dd>
+                        <dd data-i18n-dynamic="true">{task.specLabel}</dd>
                       </div>
                     ) : null}
                     <div>
@@ -762,13 +764,13 @@ export default function TeacherWorkbench({
                     {task.sourceRestrictLabel ? (
                       <div>
                         <dt>拍摄要求</dt>
-                        <dd>{task.sourceRestrictLabel}</dd>
+                        <dd data-i18n-dynamic="true">{task.sourceRestrictLabel}</dd>
                       </div>
                     ) : null}
                     {task.feeLabel ? (
                       <div>
                         <dt>收费设置</dt>
-                        <dd>{task.feeLabel}</dd>
+                        <dd data-i18n-dynamic="true">{task.feeLabel}</dd>
                       </div>
                     ) : null}
                   </dl>
@@ -803,7 +805,7 @@ export default function TeacherWorkbench({
                 }}
               >
                 <span className="teacher-org-copy">
-                  <strong>{item.name}</strong>
+                  <strong data-i18n-dynamic="true">{item.name}</strong>
                   <small>{item.roleLabel}</small>
                 </span>
                 {item.id === store.selectedOrgId ? (
@@ -844,7 +846,7 @@ export default function TeacherWorkbench({
       >
         {qrTask ? (
           <>
-            <p className="teacher-qr-task">{qrTask.title}</p>
+            <p className="teacher-qr-task" data-i18n-dynamic="true">{qrTask.title}</p>
             <div className="teacher-qr-card">
               <img
                 src={qrTask.qrImage}
@@ -926,10 +928,10 @@ export default function TeacherWorkbench({
               </div>
               {!awaitingSearchInput ? (
                 <div className="teacher-result-head">
-                  <span>共 {rosterItems.length} 条记录</span>
+                  <span>{`共 ${rosterItems.length} 条记录`}</span>
                   {rosterItems.length > 0 ? (
                     <small>
-                      已显示 {rosterVisibleItems.length} / {rosterItems.length}
+                      {`已显示 ${rosterVisibleItems.length} / ${rosterItems.length}`}
                     </small>
                   ) : null}
                 </div>
@@ -943,7 +945,7 @@ export default function TeacherWorkbench({
             >
               {awaitingSearchInput ? (
                 <div className="teacher-empty teacher-empty--search-wait">
-                  <p>输入姓名、手机号或{idLabel}开始查询</p>
+                  <p>{`输入姓名、手机号或${idLabel}开始查询`}</p>
                 </div>
               ) : rosterItems.length === 0 ? (
                 <div className="teacher-empty teacher-empty--compact">
@@ -1097,7 +1099,9 @@ export default function TeacherWorkbench({
             ) : record.state === "failed" ? (
               <div className="teacher-state-card" data-tone="danger">
                 <strong>失败原因</strong>
-                <p>{record.reason || "任务截止前未完成重拍"}</p>
+                <p data-i18n-dynamic={record.reason ? "true" : undefined}>
+                  {record.reason || "任务截止前未完成重拍"}
+                </p>
               </div>
             ) : (
               <div className="teacher-state-card" data-tone="muted">
