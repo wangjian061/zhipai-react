@@ -1,4 +1,5 @@
 import { SheetFrame, SheetHeader } from "../components/SharedSheet.jsx";
+import { FeedbackToast } from "../components/Feedback.jsx";
 import React from "react";
 import MySupportSheet from "../components/MySupportSheet.jsx";
 import SharePage from "../components/SharePage.jsx";
@@ -805,6 +806,7 @@ export default function MyPage({ scope, args = [] }) {
                   role="status"
                 ></View>
             </SheetFrame>
+            <FeedbackToast message={s.toastMessage} />
         </View>
       )}
     </Controller>

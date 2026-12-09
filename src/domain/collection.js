@@ -1698,7 +1698,7 @@ registerController("collectionFlow", () => ({
     this.rememberScroll();
     if (returnCollectionHistory("records")) return;
     const source = new URLSearchParams(location.search).get("from");
-    if (this.recordCategory === "graduate" && (source === "university" || emptyCategory)) {
+    if (this.recordCategory === "graduate") {
       history.replaceState({}, "", universityPath);
       window.dispatchEvent(new Event("zhipai-route"));
     } else {
@@ -1794,6 +1794,9 @@ registerController("collectionFlow", () => ({
       }
       if (["notifications", "announcement"].includes(this.projectFrom)) {
         this.route(this.projectFrom, "", "", { section:this.notificationFrom, message:this.messageId });
+      } else if (this.project.type === "graduate") {
+        history.replaceState({}, "", universityPath);
+        window.dispatchEvent(new Event("zhipai-route"));
       } else {
         collectionNavigate("projects", "", "", true, {category:this.project.type});
       }

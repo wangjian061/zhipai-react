@@ -130,6 +130,7 @@ export default function TeacherWorkbench({
   const rosterScrollRef = useRef(null);
   const rosterSearchRef = useRef(null);
   const rosterTimerRef = useRef(null);
+  const prevViewRef = useRef(s.myView);
 
   function clearRosterTimer() {
     if (rosterTimerRef.current !== null) {
@@ -153,10 +154,16 @@ export default function TeacherWorkbench({
     store.notify("当前账号暂无机构管理权限", "warning");
   }, [active, adminPhone]);
 
-  // 页面切换时重置抽屉状态，避免串页。
+  // 页面切换或离开采集管理时重置所有抽屉/查看层状态，避免串页，同时不覆盖初始挂载参数。
   useEffect(() => {
-    if (!active) return;
+    const viewChanged = prevViewRef.current !== s.myView;
+    prevViewRef.current = s.myView;
+    if (!viewChanged && active) return;
     clearRosterTimer();
+    setOrgSheet(false);
+    setQrTaskId("");
+    setViewerPhoto("");
+    setRecordId("");
     setRosterOpen(false);
     setRosterMode("list");
     setRosterFilter("all");
@@ -164,8 +171,7 @@ export default function TeacherWorkbench({
     setRosterLimit(TEACHER_ROSTER_PAGE_SIZE);
     setRosterLoadingMore(false);
     setRosterShowTop(false);
-    setRecordId("");
-  }, [s.myView]);
+  }, [s.myView, active]);
 
   // 抽屉条件切换时重置分页与滚动位置。
   useEffect(() => {
@@ -199,8 +205,13 @@ export default function TeacherWorkbench({
     (item) => filter === "all" || item.status === filter,
   );
 
+  const allAllowedOrgIds = orgs.flatMap((item) => visibleOrgIds(item.id));
   const routeTaskId = taskIdProp || readTaskId();
-  const task = store.tasks.find((item) => item.id === routeTaskId) || null;
+  const task =
+    store.tasks.find(
+      (item) =>
+        item.id === routeTaskId && allAllowedOrgIds.includes(item.orgId),
+    ) || null;
   const taskMeta = task ? TEACHER_TASK_STATUS_META[task.status] : null;
   const taskCounts = task?.baseCounts || {};
   const idLabel = task?.idLabel || "证件号";

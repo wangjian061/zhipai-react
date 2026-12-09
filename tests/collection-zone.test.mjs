@@ -204,7 +204,7 @@ test("login returns to the requesting section; task pages retain back and cannot
   s.exitCollection();
   assert.equal(s.page, "collection");
   s.back();
-  assert.equal(s.view, "projects");
+  assert.equal(s.view, "university");
   assert.equal(s.projectCategory, "graduate");
   s.panel = "identity";
   const old = replaces;

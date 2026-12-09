@@ -210,7 +210,11 @@ function Screen({ s }) {
                     type="button"
                     className="keepsake-address"
                     aria-describedby={addressPulse ? "keepsake-address-required" : undefined}
-                    disabled={s.locked || s.order?.status === "verifying"}
+                    disabled={
+                      s.locked ||
+                      s.order?.status === "verifying" ||
+                      s.order?.status === "pending"
+                    }
                     onClick={() => s.open("addresses")}
                   >
                     <span>收货地址</span>
@@ -232,12 +236,10 @@ function Screen({ s }) {
                   <img src={s.outputURL} alt="本次合成成品" />
                   <div>
                     <h2>
-                      {s.order?.templateName || s.template.name}
-                      {s.product.itemName}
+                      {`${s.order?.templateName || s.template.name}${s.product.itemName}`}
                     </h2>
                     <p>
-                      1套 · 内含{s.order?.count ?? s.product.count}
-                      {s.order?.unit ?? s.product.unit}
+                      {`1套 · 内含${s.order?.count ?? s.product.count}${s.order?.unit ?? s.product.unit}`}
                     </p>
                     {s.kind === "postcard" &&
                       paperSpec.material &&
@@ -277,7 +279,7 @@ function Screen({ s }) {
             />
                   )}
                 </section>
-                <p className="keepsake-note">
+                <p className="keepsake-note" data-i18n-dynamic="true">
                   {s.kind === "stamp"
                     ? "运费为原型演示值，付款流程仅作演示。"
                     : "原型模拟下单，不实际扣款。"}
@@ -320,7 +322,7 @@ function Screen({ s }) {
                         : "后续进度在我的订单中查看"}
                   </p>
                   {s.order?.review === "pending" && (
-                    <details className="stamp-review-demo">
+                    <details className="stamp-review-demo" data-i18n-dynamic="true">
                       <summary>演示人工审核</summary>
                       <button
                         disabled={s.locked}
@@ -337,7 +339,7 @@ function Screen({ s }) {
                     </details>
                   )}
                 </section>
-                <p className="keepsake-note">
+                <p className="keepsake-note" data-i18n-dynamic="true">
                   本地模拟订单，未接入真实生产配送。
                 </p>
               </>
@@ -528,7 +530,7 @@ function Screen({ s }) {
         {s.panel === "resolution" && (
           <>
             <p>本单付款结果尚未确认，先查询原单，避免重复支付。</p>
-            <label className="keepsake-demo-outcome">
+            <label className="keepsake-demo-outcome" data-i18n-dynamic="true">
               原型查询结果
               <select
                 value={s.resolution}

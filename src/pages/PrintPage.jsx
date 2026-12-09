@@ -369,6 +369,7 @@ export default function PrintPage({ scope: s }) {
           as="form"
           scope={s}
           className="print-address-form"
+          noValidate
           events={[
             {
               type: "submit",
@@ -529,7 +530,7 @@ export default function PrintPage({ scope: s }) {
                   <View as="p" scope={s} className="print-dialog-copy">
                     {"付款结果未确认时，先查询同一订单，避免重复付款。"}
                   </View>
-                  <View as="label" scope={s} className="print-query-choice">
+                  <View as="label" scope={s} className="print-query-choice" data-i18n-dynamic="true">
                     {"原型查款结果"}
                     <View
                       as="select"

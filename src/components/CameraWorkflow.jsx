@@ -249,10 +249,7 @@ export function CameraConfirmationPage({ scope: s }) {
                     {checkStatusText}
                   </span>
                 </div>
-                <p
-                  className="camera-inline-focus-note"
-                  data-i18n-dynamic={checkError ? "true" : undefined}
-                >
+                <p className="camera-inline-focus-note">
                   {checkNote}
                 </p>
               </div>
@@ -318,8 +315,13 @@ export function CameraConfirmationPage({ scope: s }) {
                 <strong>正在制作证件照</strong>
               </span>
               <span className="camera-confirm-target-tag">
-                {s.spec?.name}
-                {activeColor?.name ? ` · ${activeColor.name}` : ""}
+                <span data-i18n-dynamic="true">{s.spec?.name}</span>
+                {activeColor?.name && (
+                  <>
+                    {" · "}
+                    <span>{activeColor.name}</span>
+                  </>
+                )}
               </span>
             </div>
             <p className="camera-confirm-progress-sub">

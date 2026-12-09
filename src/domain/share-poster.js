@@ -24,7 +24,7 @@ const ENGLISH_SERVICE_COPY = {
     headline: ["Formal Outfits", "One-Tap Swap"],
     footer: "Outfits · Only on Zpai",
   },
-  resize: {
+  crop: {
     headline: ["Smart Crop", "Exact ID Sizes"],
     footer: "Crop · Only on Zpai",
   },
@@ -36,9 +36,9 @@ const ENGLISH_SERVICE_COPY = {
     headline: ["Format Convert", "JPG & PNG Ready"],
     footer: "Format · Only on Zpai",
   },
-  compress: {
-    headline: ["File Compress", "Ready to Upload"],
-    footer: "Compress · Only on Zpai",
+  resize: {
+    headline: ["File Resize", "Ready to Upload"],
+    footer: "Resize · Only on Zpai",
   },
 };
 

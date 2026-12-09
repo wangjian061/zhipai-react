@@ -148,6 +148,8 @@ registerController("myCenter", () => ({
   feedback: "",
   panelNotice: "",
   notice: "",
+  toastMessage: "",
+  toastTimer: null,
   saving: false,
   previousFocus: null,
   posterMarkup: "",
@@ -176,7 +178,12 @@ registerController("myCenter", () => ({
       this.closePanel(false);
       this.notice = "";
       this.loadShareContext();
-      this.$nextTick(() => this.updateHeaderOverlap());
+      this.$nextTick(() => {
+        if (this.$el && this.page === "my" && ["overview", "teacher", "teacher-task"].includes(this.myView)) {
+          this.$el.scrollTop = 0;
+        }
+        this.updateHeaderOverlap();
+      });
     };
     window.addEventListener("popstate", this.onRoute);
     window.addEventListener("zhipai-route", this.onRoute);
@@ -192,9 +199,19 @@ registerController("myCenter", () => ({
     )
       this.headerOverContent = hasPageScrollOffset(viewport);
   },
+  toast(message) {
+    clearTimeout(this.toastTimer);
+    this.toastMessage = String(message || "");
+    if (this.toastMessage) {
+      this.toastTimer = setTimeout(() => {
+        this.toastMessage = "";
+      }, 2200);
+    }
+  },
   destroy() {
     window.removeEventListener("popstate", this.onRoute);
     window.removeEventListener("zhipai-route", this.onRoute);
+    clearTimeout(this.toastTimer);
     this.posterTask++;
     this.supportTask++;
     this.resetFeedback();

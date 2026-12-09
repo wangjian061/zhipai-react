@@ -95,6 +95,12 @@ export default function CameraCaptureGuide({ scope: s }) {
     };
   }, [active, current?.target, current?.padding, s.captureSpec?.id]);
 
+  React.useEffect(() => {
+    if (active) {
+      overlayRef.current?.focus({ preventScroll: true });
+    }
+  }, [active, current?.step]);
+
   if (!active || !current) return null;
 
   const popoverStyle = {};
@@ -105,7 +111,7 @@ export default function CameraCaptureGuide({ scope: s }) {
       popoverStyle.bottom = `${Math.max(16, spot.hostHeight - spot.top + 14)}px`;
     } else {
       const spaceBelow = spot.hostHeight - (spot.top + spot.height);
-      if (spaceBelow >= 172) {
+      if (spaceBelow >= 228) {
         popoverStyle.top = `${spot.top + spot.height + 14}px`;
       } else {
         popoverStyle.bottom = "24px";
@@ -122,6 +128,7 @@ export default function CameraCaptureGuide({ scope: s }) {
       aria-modal="true"
       aria-labelledby="capture-guide-title"
       aria-describedby="capture-guide-description"
+      tabIndex={-1}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();

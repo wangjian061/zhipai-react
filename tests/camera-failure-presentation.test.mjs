@@ -1286,7 +1286,7 @@ test("confirmation page keeps spec-ratio frame while containing original uncropp
   assert.doesNotMatch(makingHtml, /data-photo-scan="true"/);
   assert.match(makingHtml, /camera-confirm-make-sheen/);
   assert.match(makingHtml, /正在制作证件照/);
-  assert.match(makingHtml, /身份证 · 白色/);
+  assert.match(makingHtml, /身份证<\/span>\s*·\s*<span>白色/);
   assert.doesNotMatch(makingHtml, /取消检测/);
   assert.equal(render("CameraWorkflowModal", makingScope), "");
 });

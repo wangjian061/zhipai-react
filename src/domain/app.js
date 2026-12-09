@@ -215,6 +215,18 @@ registerController("phoneDemo", () => ({
     const allowTeacher = !(
       this.$store?.i18n?.isEnglish ?? getStore("i18n")?.isEnglish
     );
+    if (
+      this.page === "my" &&
+      !allowTeacher &&
+      (requestedMy === "teacher" || requestedMy === "teacher-task") &&
+      typeof history !== "undefined" &&
+      typeof history.replaceState === "function"
+    ) {
+      const cleaned = new URL(location.href);
+      cleaned.searchParams.delete("my");
+      cleaned.searchParams.delete("task");
+      history.replaceState(history.state, "", cleaned.pathname + cleaned.search);
+    }
     this.myView =
       requestedMy === "share" ||
       (allowTeacher &&

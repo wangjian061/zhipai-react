@@ -1,6 +1,6 @@
 ---
 name: "知拍"
-description: "知拍（Zhipai）蓝白视觉体系单一事实来源，覆盖设计令牌、交互状态、基础组件与业务页面规范，服务 React 高保真原型及 iOS / Android / 鸿蒙三端还原。"
+description: "知拍（Zpai）蓝白视觉体系单一事实来源，覆盖设计令牌、交互状态、基础组件与业务页面规范，服务 React 高保真原型及 iOS / Android / 鸿蒙三端还原。"
 colors:
   brand-blue: "#0032ff"
   brand-blue-soft: "#f3f7ff"
@@ -228,11 +228,11 @@ components:
     padding: "16px"
 ---
 
-# Design System: 知拍（Zhipai）
+# Design System: 知拍（Zpai）
 
 <a id="知拍-react-设计规范"></a>
 
-> 本文档为知拍（Zhipai）1.4.6 及后续迭代的**唯一设计规范真相源（Single Source of Truth）**，适用于 React 高保真原型及 iOS、Android、鸿蒙三端还原。新增页面的页型选择与设计落地请配套阅读 [新页面设计指导手册](docs/design/page-design-guide.md)；业务流程、数据契约与接口边界见 [PRODUCT.md](PRODUCT.md)、[HANDOFF.md](HANDOFF.md) 及 `docs/product/`。
+> 本文档为知拍（Zpai）1.4.6 及后续迭代的**唯一设计规范真相源（Single Source of Truth）**，适用于 React 高保真原型及 iOS、Android、鸿蒙三端还原。新增页面的页型选择与设计落地请配套阅读 [新页面设计指导手册](docs/design/page-design-guide.md)；业务流程、数据契约与接口边界见 [PRODUCT.md](PRODUCT.md)、[HANDOFF.md](HANDOFF.md) 及 `docs/product/`。
 
 ## 目录
 

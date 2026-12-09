@@ -89,8 +89,8 @@ export default function PhotoActionSheet({ scope, album = null, archive = null, 
           <h3 className="photo-action-heading">精选服务</h3>
           <PhotoOperations
             disabled={!s.photoReadable || s.downloading}
-            onPrint={() => scope.openPrint(p, "finished", "album")}
-            onTool={(action) => scope.openPhotoTool(action, p, "finished")}
+            onPrint={() => scope.openPrint(p, archive ? "phone" : "finished", "album")}
+            onTool={(action) => scope.openPhotoTool(action, p, archive ? "phone" : "finished")}
             onKeepsake={(kind) => openKeepsake(kind, p)}
           />
         </>

@@ -379,7 +379,11 @@ registerController("graduatePrint", () => ({
     }
   },
   async pay() {
-    if (this.busy || this.transferringGuest || !this.owner || navigator.onLine === false) return;
+    if (this.busy || this.transferringGuest || !this.owner) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      this.error = "当前网络不可用，请连接网络后重试。";
+      return;
+    }
     const owner = this.owner, existing = this.order;
     if (existing && existing.status !== "pending") return;
     const id = existing?.id || printId();
@@ -433,7 +437,11 @@ registerController("graduatePrint", () => ({
   },
   async resolvePayment({ automatic = false } = {}) {
     const order = this.order;
-    if (this.busy || order?.status !== "verifying" || !order.handoff || navigator.onLine === false) return;
+    if (this.busy || order?.status !== "verifying" || !order.handoff) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      if (!automatic) this.error = "当前网络不可用，请连接网络后重试。";
+      return;
+    }
     this.busy = true;
     let release;
     try {
@@ -441,7 +449,7 @@ registerController("graduatePrint", () => ({
       const result = handoffStatus(order.handoff, { query: true, resolution: automatic ? "unknown" : this.resolution });
       await this.settlePayment(order.id, order.owner, order.handoff, result);
     } catch { this.error = "暂时无法查询支付结果，请重试。"; }
-    finally { this.busy = false; }
+    finally { release?.(); this.busy = false; }
   },
   async restart() {
     if (this.busy || !this.order?.paidAt) return;

@@ -4,11 +4,26 @@
 
 ## 当前登记状态
 
-当前登记为原型 **12.9-1**（2026-12-09，北京时间），基于原型 **12.8-1**（`35693bd`）。本次交付提交由 `prototype/2026/12.9-1` 解析，以远端 `main` 与该标签核验为准。
+当前登记为原型 **12.9-2**（2026-12-09，北京时间），基于原型 **12.9-1**（`525b088`）。本次交付提交由 `prototype/2026/12.9-2` 解析，以远端 `main` 与该标签核验为准。
 
 规则建立前最近的历史提交为 `a3f2b7a543ef0a9e0d69e5223f0e44df3e92b8ad`（全项目消息反馈规范文档）。此处仅作历史定位，不追补日期版本，不表示本次规则已随该提交交付。
 
 ## 正式交付记录
+
+### 12.9-2｜全站 P0 缺陷清扫、核心体验一致性优化与英文国际化补齐
+
+| 字段 | 本轮记录 |
+| --- | --- |
+| 原型版本及日期 | 12.9-2，2026-12-09，北京时间 |
+| 目标需求范围 | V1.8.0 全站质量清扫：修复 10 项 P0 流程缺陷、统一相机／工具／相册／账号／实物与采集页头体验、补齐英文版漏翻与拼词样式溢出，并同步设计及三端交接文档 |
+| 仓库及交付分支 | wangjian061/zhipai-react，main |
+| 输入基线 | 原型 12.9-1，提交 525b0880793c28a91c22112a7c3ffb92d5910a5e |
+| 不可变标签 | `prototype/2026/12.9-2`，解析得到本轮交付提交（不预填未来 SHA） |
+| 10 项 P0 修复 | ① [my.js](../../src/domain/my.js) 与 [MyPage.jsx](../../src/pages/MyPage.jsx) 补齐 `toast()` 方法与公共 `FeedbackToast`，修复切换语言抛出 `TypeError`；② [camera.js](../../src/domain/camera.js) 拍摄页默认规格统一为二寸，且重拍时保留在拍摄页新选的规格与底色；③ [PhotoActionSheet.jsx](../../src/components/PhotoActionSheet.jsx) 将家人相册副本按本地文件来源传入常用工具与冲印，修复打开丢图；④ [tools.js](../../src/domain/tools.js) 与 [ToolsPage.jsx](../../src/pages/ToolsPage.jsx) 在已付／已有结果态锁定智能换装选项与「更换照片」；⑤ [share-poster.js](../../src/domain/share-poster.js) 修正英文分享海报 `crop`／`resize` 键名错配；⑥ [graduate-print.js](../../src/domain/graduate-print.js) 在 `resolvePayment()` `finally` 释放支付锁消除死锁；⑦ [collection.js](../../src/domain/collection.js) 毕业生记录／项目兜底返回统一导向 `universityPath`；⑧ [TeacherWorkbench.jsx](../../src/components/TeacherWorkbench.jsx) 切页清空机构／二维码／大图查看层，任务详情按机构树 `allAllowedOrgIds` 校验访问权限；⑨ [keepsakes.js](../../src/domain/keepsakes.js) 与 [KeepsakesPage.jsx](../../src/pages/KeepsakesPage.jsx) 冷进等待地址库并兜底首条地址、重置新建地址表单，待付态锁定地址防止造重单 |
+| P1 体验与一致性 | [tools.js](../../src/domain/tools.js) 清除 7 处用户可见「标准化」底层文案并统一 `JPG` 显示；[ToolsPage.jsx](../../src/pages/ToolsPage.jsx) 补齐「修改大小」超范围红字提示、换装驳回后禁用款式及驳回抽屉「重新选照片」文案，[PortraitPhotoCheck.jsx](../../src/components/PortraitPhotoCheck.jsx) 异常态展示实际失败原因；[AlbumSpaces.jsx](../../src/components/AlbumSpaces.jsx) 开放「添加证件」新建态删图／换图；[account.js](../../src/domain/account.js) 与 [AccountPage.jsx](../../src/pages/AccountPage.jsx) 修复已登录忘记原密码返回跳转与第三方绑定文案；[CameraCaptureGuide.jsx](../../src/components/CameraCaptureGuide.jsx)／[CameraPage.jsx](../../src/pages/CameraPage.jsx)／[camera.css](../../src/styles/camera.css)／[camera-confirmation.css](../../src/styles/camera-confirmation.css) 修复短屏引导裁切与 `Esc` 聚焦、专项提示条 `z-index`、规格抽屉返回拦截及 `44px` 最小触区；[PrintWorkspace.jsx](../../src/components/PrintWorkspace.jsx)／[PrintPage.jsx](../../src/pages/PrintPage.jsx)／[print.js](../../src/domain/print.js)／[graduate-print.js](../../src/domain/graduate-print.js) 补齐排版冲印价格与运费、表单 `noValidate`、待查款顶部返回拦截及毕业照断网提示；[AssociationCollectionPage.jsx](../../src/pages/AssociationCollectionPage.jsx) 补齐 `iconOnlySupport` 统一三类采集页头；[my.js](../../src/domain/my.js) 教师端切页重置滚动条，[app.js](../../src/domain/app.js) 英文拦截同步清理 URL 参数 |
+| 英文版与文档同步 | [i18n.css](../../src/styles/i18n.css) 修复首页 `Free` 角标溢出；[i18n.js](../../src/domain/i18n.js) 补齐结果页解锁按钮、毕业生／新生流程步骤、其它采集 3 个定制服务详情、裁剪预设、新版工具人像提示及 14 条动态模板；修复 [CameraResultVersions.jsx](../../src/components/CameraResultVersions.jsx)、[CameraWorkflow.jsx](../../src/components/CameraWorkflow.jsx)、[CameraTaskSheet.jsx](../../src/components/CameraTaskSheet.jsx)、[CollectionSupportDrawer.jsx](../../src/components/CollectionSupportDrawer.jsx)、[KeepsakesPage.jsx](../../src/pages/KeepsakesPage.jsx)、[PrintPage.jsx](../../src/pages/PrintPage.jsx) 与 [OrdersPage.jsx](../../src/pages/OrdersPage.jsx) 拆分节点拼词空格与 `data-i18n-dynamic` 边界；同步更新 [DESIGN.md](../../DESIGN.md)（`Zhipai` → `Zpai`）与 [HANDOFF.md](../../HANDOFF.md) |
+| 实际检查 | 全量 `npm test` 514 项单元测试与 9 组端到端业务流测试全部通过，`npm run build` 生产构建通过，`git diff --check` 无异常，Impeccable 全站静态检查 0 error / 0 warning；严格排除 11 月 20 日本地遗留未交付改动（`tool.repair.settings.md`、`tool-workspace-ui.test.mjs`、`ToolsPage.jsx` 第 51 行旧文案改动）、`src/domain/src/`、未引用素材及 `.aider.*`／`workbuddy/` 本地辅助文件 |
+| 待验收及站点 | 本次全量修复未逐页在真机点击复测，切换语言 Toast 与英文版各页面排版、相机引导与重拍参数保留、家人照片进工具、新建证件删换图、其它采集页头与排版冲印价格展示及三端原生还原待人工验收；本次交付为 Git 推送，站点部署另计 |
 
 ### 12.9-1｜暗室确认页内联 4 项逐项照片检测与采集流程 3D 主图通栏轮播
 

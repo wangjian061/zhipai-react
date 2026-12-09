@@ -85,6 +85,8 @@ export default function PrintWorkspace({ studio: s }) {
               ))}
             </dd>
           </div>
+          <div><dt>冲印价格</dt><dd><span className="ui-price">¥19.80</span> / 版</dd></div>
+          <div><dt>运费</dt><dd>¥10.00</dd></div>
           <div><dt>相纸规格</dt><dd>富士相纸 六寸</dd></div>
           <div><dt>相纸工艺</dt><dd>背胶模切</dd></div>
           <div><dt>购买限制</dt><dd>每单 1 版，不支持加印</dd></div>

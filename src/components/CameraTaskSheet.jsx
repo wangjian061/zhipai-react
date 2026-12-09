@@ -292,7 +292,6 @@ export default function CameraTaskSheet({ scope: s }) {
                     id="camera-task-description"
                     className="camera-focus-note"
                     role={checking ? "status" : undefined}
-                    data-i18n-dynamic={error ? "true" : undefined}
                   >
                     {focusNote}
                   </p>

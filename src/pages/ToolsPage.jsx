@@ -459,7 +459,11 @@ export default function ToolsPage({ scope, args = [] }) {
                   <View
                     as="span"
                     scope={s}
-                    text={s.photo?.type.replace("image/", "").toUpperCase()}
+                    text={
+                      s.photo?.type === "image/jpeg"
+                        ? "JPG"
+                        : s.photo?.type.replace("image/", "").toUpperCase()
+                    }
                   ></View>
                 </View>
                 <View as="div" scope={s} className="tool-format-list">
@@ -585,6 +589,17 @@ export default function ToolsPage({ scope, args = [] }) {
                     </button>
                   ))}
                 </div>
+                {s.photo &&
+                  (() => {
+                    const kb =
+                      Number(s.targetValue) *
+                      (s.sizeUnit === "MB" ? 1024 : 1);
+                    return !Number.isFinite(kb) || kb < 5 || kb > 20480;
+                  })() && (
+                    <p className="ui-field-error" role="alert">
+                      目标体积需在 5 KB 至 20 MB 之间
+                    </p>
+                  )}
                 <View as="div" scope={s} className="tool-size-comparison" show={!!s.photo}>
                   <View as="span" scope={s}>
                     {"原文件"}
@@ -632,7 +647,13 @@ export default function ToolsPage({ scope, args = [] }) {
                 </View>
                 <SegmentedControl label="服装分类"
                   options={s.outfitCategories.map(({ id, name }) => ({ value: id, label: name }))}
-                  value={s.outfitCategory} disabled={s.busy}
+                  value={s.outfitCategory}
+                  disabled={
+                    s.busy ||
+                    (!!s.photo && !s.portraitEligible) ||
+                    s.paid ||
+                    !!s.serviceResult
+                  }
                   onChange={(category) => s.selectOutfitCategory(category)} />
                 <View
                   as="div"
@@ -657,7 +678,12 @@ export default function ToolsPage({ scope, args = [] }) {
                           <View
                             as="button"
                             scope={s}
-                            disabled={s.busy}
+                            disabled={
+                              s.busy ||
+                              (!!s.photo && !s.portraitEligible) ||
+                              s.paid ||
+                              !!s.serviceResult
+                            }
                             dynamicClass={{
                               selected: (s.photo || s.outfitExampleActive) && s.outfit === s.item.id,
                             }}
@@ -736,7 +762,11 @@ export default function ToolsPage({ scope, args = [] }) {
                 <PhotoSelectionActions
                   hasPhoto={!!s.photo?.blob}
                   disabled={s.busy}
-                  selectDisabled={s.currentOrder?.status === "verifying"}
+                  selectDisabled={
+                    s.currentOrder?.status === "verifying" ||
+                    s.paid ||
+                    !!s.serviceResult
+                  }
                   nextEnabled={s.primaryEnabled}
                   nextLabel={s.primaryLabel}
                   onSelect={() => s.pick()}
@@ -955,7 +985,7 @@ export default function ToolsPage({ scope, args = [] }) {
                       s.choosePortraitOutcome(outcome, reason)
                     }
                     onClose={() => s.closePanel()}
-                    closeLabel={s.isInlineWorkspace ? "返回调整" : "返回选照片"}
+                    closeLabel={s.isInlineWorkspace ? "重新选照片" : "返回选照片"}
                   />
                   {s.panel === "album" ? (
                     <ToolPhotoSelection

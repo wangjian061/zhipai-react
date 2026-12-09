@@ -6,13 +6,13 @@
   right: 16px;
   z-index: 4;
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 10px;
   pointer-events: none;
 }
 .camera-hud-top:has(.resume-draft) {
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
 }
 .camera-hud-top > button,
 .camera-hud-right > button {
@@ -26,8 +26,8 @@
 }
 .camera-hud-help {
   position: static;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -57,8 +57,8 @@
 }
 .camera-hud-top .camera-hud-back {
   position: static;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -74,13 +74,13 @@
   transform: none;
 }
 .camera-hud-spacer {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 .camera-hud-top .resume-draft {
   position: static;
   justify-self: end;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
   background: rgb(14 20 34 / 62%);
@@ -97,7 +97,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 12px 0 14px;
   border-radius: 999px;
   background: rgb(14 20 34 / 62%);
@@ -192,8 +192,8 @@
 }
 .camera-confirm-colors > button {
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -617,8 +617,8 @@
   font-variant-numeric: tabular-nums;
 }
 .capture-guide-skip {
-  min-height: 32px;
-  padding: 0 8px;
+  min-height: 44px;
+  padding: 0 10px;
   border-radius: 8px;
   color: var(--ui-body, #53637b);
   font-size: 13px;
@@ -648,8 +648,8 @@
   gap: 12px;
 }
 .capture-guide-prev {
-  min-height: 40px;
-  padding: 0 10px;
+  min-height: 44px;
+  padding: 0 12px;
   border-radius: 10px;
   color: var(--ui-body, #53637b);
   font-size: 14px;
@@ -659,7 +659,7 @@
   background: #f1f5f9;
 }
 .capture-guide-next {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 20px;
   border-radius: 999px;
   font-size: 14px;

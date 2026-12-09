@@ -368,7 +368,11 @@ registerController("accountFlow", () => ({
         this.code = "";
       }
       this.route(
-        ["reset", "forgot"].includes(this.view) ? "password" : "welcome",
+        ["reset", "forgot"].includes(this.view)
+          ? this.account.loggedIn
+            ? "change"
+            : "password"
+          : "welcome",
       );
       return;
     }

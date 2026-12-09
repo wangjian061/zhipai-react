@@ -62,6 +62,14 @@
   line-height: 1.25;
   white-space: nowrap;
 }
+.phone[data-locale="en-US"] .home-page .free-corner {
+  width: auto;
+  min-width: 26px;
+  padding: 0 4px;
+  font-size: 8.5px;
+  line-height: 12px;
+  white-space: nowrap;
+}
 
 /* Keepsakes, postcards, stamps & print horizontal thumbnail rails */
 .phone[data-locale="en-US"] .keepsake-choice-rail > button {

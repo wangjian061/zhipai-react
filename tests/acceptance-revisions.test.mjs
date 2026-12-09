@@ -257,7 +257,7 @@ test("category record lists stay accessible and legacy task links recover the pr
       assert.equal(location.searchParams.get("category"),category);
       assert.equal(history.length,1);
       c.scope.back();
-      assert.equal(location.searchParams.get("view"),"projects");
+      assert.equal(location.searchParams.get("view"),category==="graduate"?"university":"projects");
       assert.equal(location.searchParams.get("category"),category);
       c.scope.back();
       assert.equal(location.search,"?page=home");

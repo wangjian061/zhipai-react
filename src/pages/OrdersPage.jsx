@@ -81,7 +81,7 @@ function CopyNumber({ value, label }) {
         )}
         {feedback === "failed" && (
           <span className="order-copy-error" role="alert">
-            请长按{label}复制
+            {`请长按${label}复制`}
           </span>
         )}
       </span>

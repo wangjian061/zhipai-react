@@ -489,7 +489,7 @@ registerController("cameraStudio", () => ({
   },
   get captureSpec() {
     return this.specFor({
-      specId: this.captureSpecId || this.creationContext?.specId || "one",
+      specId: this.captureSpecId || this.creationContext?.specId || "two",
     });
   },
   get captureSizeLabel() {
@@ -972,9 +972,14 @@ registerController("cameraStudio", () => ({
         q.get("page") !== "camera" ||
         q.get("camera") !== this.step ||
         (this.step !== "capture" && q.get("session") !== this.draft.id);
-      if (moved && (this.taskSheet || this.panel === "detectionScenario")) {
+      if (
+        moved &&
+        (this.taskSheet ||
+          this.panel === "detectionScenario" ||
+          this.panel === "spec")
+      ) {
         this.closePanel();
-        this.route("confirm", true);
+        this.route(this.step === "capture" ? "capture" : "confirm", true);
         return;
       }
       if (moved && this.step === "capture" && this.replacingPhoto) {
@@ -1774,30 +1779,39 @@ registerController("cameraStudio", () => ({
       return;
     }
     const selected =
-      (preserveSettings || this.replacingPhoto) &&
-      !this.collectionCapture &&
-      this.draft
+      preserveSettings && !this.collectionCapture && this.draft
         ? { specId: this.draft.specId, background: this.draft.background }
-        : !this.collectionCapture &&
-            this.creationContext?.intent === "specification"
+        : this.replacingPhoto && !this.collectionCapture && this.draft
           ? {
-              specId: this.captureSpecId || this.creationContext.specId,
+              specId: this.captureSpecId || this.draft.specId,
               background:
                 this.captureBackground !== null &&
                 this.captureBackground !== undefined
                   ? this.captureBackground
-                  : this.creationContext.background,
+                  : this.draft.background,
             }
           : !this.collectionCapture &&
-              (this.captureSpecId || this.captureBackground !== null)
+              this.creationContext?.intent === "specification"
             ? {
-                specId: this.captureSpecId || "one",
+                specId: this.captureSpecId || this.creationContext.specId,
                 background:
-                  this.captureBackground !== null
+                  this.captureBackground !== null &&
+                  this.captureBackground !== undefined
                     ? this.captureBackground
-                    : "#438bc6",
+                    : this.creationContext.background,
               }
-            : null;
+            : !this.collectionCapture &&
+                (this.captureSpecId || this.captureBackground !== null)
+              ? {
+                  specId: this.captureSpecId || "two",
+                  background:
+                    this.captureBackground !== null
+                      ? this.captureBackground
+                      : "#438bc6",
+                }
+              : null;
+    this.captureSpecId = null;
+    this.captureBackground = null;
     const preset = this.specFor(selected);
     const background = this.collectionCapture
       ? "#438bc6"
@@ -2894,6 +2908,10 @@ registerController("cameraStudio", () => ({
     if (this.busy) return;
     if (this.step === "confirm" && this.draft) {
       this.replacingPhoto = true;
+      if (!this.collectionCapture) {
+        this.captureSpecId = this.draft.specId || null;
+        this.captureBackground = this.draft.background ?? null;
+      }
       this.cameraAllowed = true;
       this.route("capture");
       return;

@@ -1130,19 +1130,21 @@ function DocumentEditor({ album, group, groupId, sheet, item, busy, error, save,
           <div className="document-photo-grid" data-columns="2" role="group" aria-label={"已选 " + photos.length + " 张照片"}>
             {photos.map((photo, page) => (
               <div className="document-editor-tile" key={photo.id}>
-                {isNew ? <DocumentThumbnail photo={photo} /> : (
-                  <>
-                    <button type="button" aria-label={"替换第 " + (page + 1) + " 张照片"}
-                      onClick={() => onOpen("pick-document-replace", photo.id)}>
-                      <DocumentThumbnail photo={photo} />
-                    </button>
-                    <button type="button" className="document-editor-remove"
-                      aria-label={"删除第 " + (page + 1) + " 张照片"}
-                      onClick={(event) => requestDelete(event, photo.id)}>
-                      <svg aria-hidden="true"><use href="#i-close" /></svg>
-                    </button>
-                  </>
-                )}
+                <button type="button" aria-label={"替换第 " + (page + 1) + " 张照片"}
+                  onClick={() => onOpen("pick-document-replace", photo.id)}>
+                  <DocumentThumbnail photo={photo} />
+                </button>
+                <button type="button" className="document-editor-remove"
+                  aria-label={"删除第 " + (page + 1) + " 张照片"}
+                  onClick={(event) => {
+                    if (isNew) {
+                      setPhotos((current) => current.filter((item) => item.id !== photo.id));
+                    } else {
+                      requestDelete(event, photo.id);
+                    }
+                  }}>
+                  <svg aria-hidden="true"><use href="#i-close" /></svg>
+                </button>
               </div>
             ))}
             {remaining > 0 && (

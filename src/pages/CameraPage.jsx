@@ -82,7 +82,10 @@ export default function CameraPage({ scope, args = [] }) {
             as="div"
             scope={s}
             className="camera-body"
-            inert={!!s.panel && !s.inlineConfirmationProgress}
+            inert={
+              (!!s.panel && !s.inlineConfirmationProgress) ||
+              !!s.showCaptureGuide
+            }
           >
             <View
               as="div"

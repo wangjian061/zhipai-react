@@ -45,7 +45,7 @@ const PHOTO_TOOLS = {
     subtitle: "一张证件照，换上合适的衣服",
     infoTitle: "选择服装，生成换装照片",
     description:
-      "从知拍相册或手机相册选择证件照，通过证件照检查并完成标准化处理后，按男装、女装、童装分类选择服装。选择服装后付款开始换装，完成后自动保存至知拍相册。",
+      "从知拍相册或手机相册选择证件照，通过人像检查后，按男装、女装、童装分类选择服装。选择服装后付款开始换装，完成后自动保存至知拍相册。",
     headline: ["换身衣服", "换个状态"],
     icon: "shirt",
     sources: ["finished", "phone"],
@@ -73,10 +73,10 @@ const PHOTO_TOOLS = {
   },
   background: {
     title: "更换背景",
-    subtitle: "标准化后，选择你需要的底色",
-    infoTitle: "标准化后，更换底色",
+    subtitle: "一键智能抠图，选择你需要的底色",
+    infoTitle: "智能抠图，更换底色",
     description:
-      "从知拍相册或手机相册选择证件照，通过证件照检查并完成标准化处理后，选择蓝、红、白或灰色背景。处理结果保存至设备，原照片仍然保留。",
+      "从知拍相册或手机相册选择证件照，通过人像检查后，选择蓝、红、白或灰色背景。处理结果保存至设备，原照片仍然保留。",
     headline: ["换个底色", "清爽出片"],
     icon: "tool-background",
     sources: ["finished", "phone"],
@@ -508,7 +508,7 @@ registerController("toolStudio", () => ({
         repair: "模糊照片、清晰照片、保存到知拍相册",
         outfit: "证件照、选择服装、换装照片",
         crop: "原照片、裁剪框、裁剪结果",
-        background: "原照片、标准化处理、更换底色",
+        background: "原照片、智能抠图、更换底色",
         format: "照片、JPG与PNG转换、保存文件",
         resize: "原文件、调节文件体积、保存文件",
       }[this.action] || ""
@@ -520,7 +520,7 @@ registerController("toolStudio", () => ({
         repair: ["原照片", "精修效果", "知拍相册"],
         outfit: ["证件照", "选择服装", "换装照片"],
         crop: ["原照片", "裁剪设置", "裁剪照片"],
-        background: ["原照片", "标准化处理", "更换底色"],
+        background: ["原照片", "智能抠图", "更换底色"],
         format: ["原照片", "格式转换", "保存文件"],
         resize: ["原文件", "体积调整", "保存文件"],
       }[this.action] || []
@@ -618,8 +618,11 @@ registerController("toolStudio", () => ({
     return this.action === "crop" ? this.spec.height : this.photo?.height || 1;
   },
   get outputInfo() {
+    const ext = this.output?.type === "image/jpeg"
+      ? "JPG"
+      : (this.output?.type || "").replace("image/", "").toUpperCase();
     return this.output
-      ? `${this.outputWidth} × ${this.outputHeight} px · ${this.output.type.replace("image/", "").toUpperCase()} · ${this.size(this.output.size)}`
+      ? `${this.outputWidth} × ${this.outputHeight} px · ${ext} · ${this.size(this.output.size)}`
       : "";
   },
   get resultSummary() {
@@ -727,7 +730,7 @@ registerController("toolStudio", () => ({
         : this.stage === "checking"
           ? "正在检查照片…"
           : this.stage === "standardizing"
-            ? "标准化处理中…"
+            ? "正在准备照片…"
             : "正在处理…";
     if (this.currentOrder?.status === "verifying") return "查询支付结果";
     if (this.choosingPhoto && this.photo) return "下一步";
@@ -1414,7 +1417,7 @@ registerController("toolStudio", () => ({
     } catch (_) {
       if (token === this.task) {
         this.stage = "standardize-required";
-        this.error = "标准化未完成，请重试。";
+        this.error = "照片准备未完成，请重试。";
       }
     }
   },
@@ -1436,7 +1439,7 @@ registerController("toolStudio", () => ({
     if (this.standardBlob) this.setOutput(this.standardBlob);
   },
   selectOutfitCategory(id) {
-    if (this.busy || this.flowCompleted) return;
+    if (this.busy || this.flowCompleted || this.paid || this.serviceResult) return;
     if (this.currentOrder?.status === "verifying") return;
     if (!this.outfitCategories.some((category) => category.id === id)) return;
     if (!this.photo) this.outfitExampleActive = true;
@@ -1449,6 +1452,8 @@ registerController("toolStudio", () => ({
     if (
       this.busy ||
       this.flowCompleted ||
+      this.paid ||
+      this.serviceResult ||
       this.currentOrder?.status === "verifying" ||
       !this.filteredOutfits.some((item) => item.id === id)
     )
@@ -1481,7 +1486,7 @@ registerController("toolStudio", () => ({
           throw Error("目标体积需在 5 KB 至 20 MB 之间");
         blob = await compressPhotoFile(this.photo, kb);
       } else if (this.action === "background") {
-        if (!this.standardized) throw Error("请先完成标准化处理");
+        if (!this.standardized) throw Error("请等待照片准备完成后再试");
         blob = await replaceToolBackground(
           this.standardBlob,
           this.chosenColor.value,

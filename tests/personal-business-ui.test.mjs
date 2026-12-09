@@ -373,7 +373,8 @@ test("print workspace shares the keepsake gallery and places purchase layout ins
   assert.match(text, /混排整版.*二寸8张.*斜角实拍.*模切细节/);
   assert.match(text, /背胶模切证件照.*相纸规格.*富士相纸 六寸.*每单 1 版，不支持加印/);
   assert.match(text, /上传照片 · 预览效果/);
-  assert.doesNotMatch(text, /已选版式|可选版式|¥19\.80|运费 ¥10\.00/);
+  assert.match(text, /冲印价格.*¥19\.80.*运费.*¥10\.00/);
+  assert.doesNotMatch(text, /已选版式|可选版式/);
   s.draft.layout = domain.PRINT_LAYOUTS[1].id;
   const switched = render("PrintWorkspace", { studio: s });
   assert.match(switched.text, /相纸规格.*富士相纸 六寸/);

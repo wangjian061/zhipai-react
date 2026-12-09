@@ -20,9 +20,11 @@ export default function PortraitCheckStatus({
   const subtitle =
     check.status === "warning"
       ? check.reasons?.[0]?.message || "照片效果可能不好，建议更换"
-      : repair
-        ? "请选择清晰的单人正面人像"
-        : "仅支持单人正面、人脸完整的人像照片";
+      : check.status === "error"
+        ? check.reasons?.[0]?.message || "照片检查未完成，请重试"
+        : repair
+          ? "请选择清晰的单人正面人像"
+          : "仅支持单人正面、人脸完整的人像照片";
   return (
     <section
       className={"portrait-check-status " + check.status}

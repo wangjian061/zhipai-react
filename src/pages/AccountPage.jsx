@@ -509,7 +509,9 @@ export default function AccountPage({ scope, args = [] }) {
                           wechat: "微信",
                           huawei: "华为",
                         }[s.provider] +
-                        "账号授权，随后绑定手机号完成登录。"
+                        (s.account.loggedIn
+                          ? "账号授权，绑定至当前账号。"
+                          : "账号授权，随后绑定手机号完成登录。")
                       }
                     ></View>
                   </View>

@@ -1629,6 +1629,7 @@ registerController("printStudio", () => ({
     if (!this.processing && this.view === "order" && returnToOrderCenter())
       return;
     if (this.processing || this.store.busy) return;
+    if (this.view === "confirm" && this.order?.status === "verifying") return;
     if (this.modal) {
       this.closeModal();
       return;

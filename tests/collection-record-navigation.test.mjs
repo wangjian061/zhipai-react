@@ -192,7 +192,7 @@ test("each category landing opens public support directly and closes on the same
       const landing = () => category === "graduate"
         ? renderToStaticMarkup(React.createElement(CollectionHeader, { title: "毕业生图像采集", compact: true, support: s }))
         : render(Projects, s);
-      const supportPattern = category === "enrollment"
+      const supportPattern = category === "enrollment" || category === "association"
         ? /collection-hero-support is-icon-only" aria-label="客服" aria-haspopup="dialog" aria-expanded="false"[^>]*><svg[^>]*><use href="#i-nav-service"[^>]*><\/use><\/svg><\/button>/
         : /aria-haspopup="dialog" aria-expanded="false"[^>]*><svg[^>]*><use href="#i-nav-service"[^>]*><\/use><\/svg>客服/;
       assert.match(landing(), supportPattern);

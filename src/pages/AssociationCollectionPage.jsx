@@ -49,7 +49,7 @@ export default function AssociationCollectionPage({ scope: s }) {
   return (
     <section className="university-page university-page--landing collection-category-canvas association-landing"
       aria-label="其它采集" inert={!!s.panel}>
-      <CollectionHeader title="其它采集" compact onBack={() => s.back()} support={s} />
+      <CollectionHeader title="其它采集" compact iconOnlySupport onBack={() => s.back()} support={s} />
       <div className="association-list" ref={list}>
         <AssociationOfferCarousel scope={s} />
         <section className="association-organizations" aria-labelledby="association-orgs-title">

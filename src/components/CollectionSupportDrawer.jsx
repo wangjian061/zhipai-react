@@ -61,7 +61,7 @@ export default function CollectionSupportDrawer({
               <dl className="collection-material-rows">
                 <div>
                   <dt>采集项目</dt>
-                  <dd>{s.project.name}</dd>
+                  <dd data-i18n-dynamic="true">{s.project.name}</dd>
                 </div>
                 <div>
                   <dt>客服号</dt>
@@ -71,7 +71,7 @@ export default function CollectionSupportDrawer({
             )}
             {!task && (
               <p>
-                没有采集任务也可以咨询，请在邮件中说明{nameLabel}和遇到的问题。
+                {`没有采集任务也可以咨询，请在邮件中说明${nameLabel}和遇到的问题。`}
               </p>
             )}
             <div className="collection-support-address">

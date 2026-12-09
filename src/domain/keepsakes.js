@@ -89,6 +89,14 @@ function markPaid(order) {
   } else order.fulfillment = { status: "producing" };
 }
 const freshTransform = () => ({ scale: 1, offsetX: 0, offsetY: 0 });
+const freshAddressFields = () => ({
+  name: "",
+  phone: "",
+  region: "",
+  street: "",
+  postal: "",
+  default: false,
+});
 registerStore("keepsakeUi", { opened: false });
 registerStore("keepsakeOrders", {
   items: [],
@@ -549,7 +557,10 @@ registerController("keepsakeStudio", () => ({
     if (this.locked || !KEEPSAKE_PRODUCTS[kind]) return;
     const revision = ++this.entryRevision,
       source = location.pathname + location.search;
-    await this.orders.loading;
+    await Promise.all([
+      this.orders.loading,
+      this.$store.printLibrary.loading,
+    ]);
     if (
       revision !== this.entryRevision ||
       source !== location.pathname + location.search
@@ -598,7 +609,9 @@ registerController("keepsakeStudio", () => ({
     this.notice = "";
     this.returnTo = safeOrderPath(returnTo);
     this.addressId =
-      this.$store.printLibrary.addresses.find((a) => a.default)?.id || null;
+      this.$store.printLibrary.addresses.find((a) => a.default)?.id ||
+      this.$store.printLibrary.addresses[0]?.id ||
+      null;
     this.transform = freshTransform();
     this.cornerTransform = freshTransform();
     this.activeSlot = "center";
@@ -1036,10 +1049,15 @@ registerController("keepsakeStudio", () => ({
   open(panel) {
     if (
       this.locked ||
-      (this.purchaseLocked &&
-        ["addresses", "addressEdit", "payment"].includes(panel))
+      ((this.purchaseLocked || this.order?.status === "pending") &&
+        ["addresses", "addressEdit"].includes(panel)) ||
+      (this.purchaseLocked && panel === "payment")
     )
       return;
+    if (panel === "addressEdit") {
+      this.addressFields = freshAddressFields();
+      this.error = "";
+    }
     this.panelReturn = location.pathname + location.search;
     this.panel = panel;
     this.$store.keepsakeUi.opened = true;
@@ -1072,16 +1090,14 @@ registerController("keepsakeStudio", () => ({
     if (returnToProduct) history.back();
   },
   chooseAddress(value) {
-    if (this.locked || this.purchaseLocked) return;
+    if (this.locked || this.purchaseLocked || this.order?.status === "pending") return;
     if (!this.$store.printLibrary.addresses.some((a) => a.id === value)) return;
-    if (this.addressId !== value && this.order?.status === "pending")
-      this.orderId = null;
     this.addressId = value;
     this.close();
     this.route("confirm", true);
   },
   async saveAddress() {
-    if (this.locked || this.purchaseLocked) return;
+    if (this.locked || this.purchaseLocked || this.order?.status === "pending") return;
     const address = cleanShippingAddress(this.addressFields, id());
     this.error = shippingAddressError(address);
     if (this.error) return;
@@ -1096,6 +1112,7 @@ registerController("keepsakeStudio", () => ({
       });
       this.orderId = null;
       this.addressId = address.id;
+      this.addressFields = freshAddressFields();
       this.error = "";
       this.busy = false;
       this.close();

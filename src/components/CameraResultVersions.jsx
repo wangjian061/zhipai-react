@@ -222,7 +222,7 @@ export default function CameraResultVersions({ scope: s }) {
                           disabled={s.versionLocked}
                           onClick={() => s.retryVersion(version.id)}
                         >
-                          重试{version.shortName}
+                          {`重试${version.shortName}`}
                         </button>
                       </>
                     ))}
@@ -255,7 +255,7 @@ export default function CameraResultVersions({ scope: s }) {
                 )}
                 {selectable && (
                   <label className="camera-version-hit" htmlFor={id}>
-                    <span className="sr-only">选择{version.name}</span>
+                    <span className="sr-only">{`选择${version.name}`}</span>
                   </label>
                 )}
               </article>
