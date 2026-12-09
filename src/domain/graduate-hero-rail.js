@@ -23,7 +23,7 @@ function slideEase(progress) {
   return 1 - (1 - (low + high) / 2) ** 3;
 }
 
-export function mountGraduateRail(node, { count, initialIndex = 0, afterSwitch = false }) {
+export function mountGraduateRail(node, { count, initialIndex = 0, afterSwitch = false, onIndexChange }) {
   const middleStart = count > 1 ? count : 0;
   let layout;
   const doc = node.ownerDocument;
@@ -48,12 +48,17 @@ export function mountGraduateRail(node, { count, initialIndex = 0, afterSwitch =
   let layerOpen = false;
   let visible = true;
   let position = Number.isInteger(initialIndex) ? Math.max(0, Math.min(initialIndex, count - 1)) : 0;
+  let reportedPosition = -1;
   const hasScrollEnd = "onscrollend" in node;
 
   function updateDepth() {
     const current = scrollIndex(node, layout);
     const index = Math.max(0, Math.min(cards.length - 1, Math.round(current)));
     position = index % count;
+    if (position !== reportedPosition) {
+      reportedPosition = position;
+      onIndexChange?.(position);
+    }
     cards.forEach((card, index) => {
       const difference = index - current;
       const signed = Math.abs(difference) < 0.01 ? 0 : Math.max(-2, Math.min(2, difference));
@@ -247,6 +252,11 @@ export function mountGraduateRail(node, { count, initialIndex = 0, afterSwitch =
       settle();
       const index = Math.round(scrollIndex(node, layout));
       slideTo(Math.max(0, Math.min(cards.length - 1, index + direction)), rest);
+    },
+    goTo(targetIndex) {
+      if (!Number.isInteger(targetIndex) || targetIndex < 0 || targetIndex >= count) return;
+      settle();
+      slideTo(middleStart + targetIndex, rest);
     },
     setPaused(next) {
       if (layerOpen === next) return;

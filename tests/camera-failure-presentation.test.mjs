@@ -58,6 +58,15 @@ const { ConfirmationDialog } = await compile("src/components/ConfirmationDialog.
   Portal: ({ children }) => children,
 });
 const { ToolNavigation } = await compile("src/components/ToolNavigation.jsx", ["ToolNavigation"]);
+const sheetComponents = await compile(
+  "src/components/CameraTaskSheet.jsx",
+  ["CameraTaskSheet", "CheckItemIcon", "resolveActiveIndex"],
+  {
+    View,
+    PhotoProcessingEffect: ({ active }) =>
+      active ? React.createElement("span", { "data-photo-scan": true }) : null,
+  },
+);
 const components = await compile(
   "src/components/CameraWorkflow.jsx",
   ["CameraConfirmationPage", "CameraResultPage", "CameraWorkflowModal"],
@@ -67,20 +76,13 @@ const components = await compile(
     CameraConfirmationSettings,
     CameraResultVersions,
     ConfirmationDialog,
+    CheckItemIcon: sheetComponents.CheckItemIcon,
+    resolveActiveIndex: sheetComponents.resolveActiveIndex,
     FAMILY_PORTRAIT_DEMO_MESSAGE,
     specificationDimensions,
     PhotoProcessingEffect: ({ active }) =>
       active ? React.createElement("span", { "data-photo-scan": true }) : null,
     PaymentRecovery: () => null,
-  },
-);
-const sheetComponents = await compile(
-  "src/components/CameraTaskSheet.jsx",
-  ["CameraTaskSheet"],
-  {
-    View,
-    PhotoProcessingEffect: ({ active }) =>
-      active ? React.createElement("span", { "data-photo-scan": true }) : null,
   },
 );
 Object.assign(components, sheetComponents);
@@ -250,7 +252,10 @@ test("detection scenarios are chosen in a cancellable modal before checking", ()
   assert.ok(html.includes("选择演示场景"));
   assert.ok(html.includes("原型演示"));
   assert.ok(html.includes('role="dialog"'));
-  assert.equal((html.match(/<button/g) || []).length, 6);
+  assert.equal(
+    (html.match(/<button/g) || []).length,
+    CAMERA_DETECTION_SCENARIOS.length + 1,
+  );
   for (const scenario of CAMERA_DETECTION_SCENARIOS)
     assert.ok(html.includes(scenario.label));
   assert.ok(html.includes("取消"));
@@ -263,13 +268,10 @@ test("detection scenarios are chosen in a cancellable modal before checking", ()
   );
   for (const button of React.Children.toArray(options.props.children))
     button.props.onClick();
-  assert.deepEqual(choices, [
-    "pass",
-    "no_person",
-    "multiple",
-    "animal",
-    "error",
-  ]);
+  assert.deepEqual(
+    choices,
+    CAMERA_DETECTION_SCENARIOS.map((item) => item.id),
+  );
   tree.props.onClick({ target: "backdrop", currentTarget: "backdrop" });
   tree.props.onClick({ target: "option", currentTarget: "backdrop" });
   assert.equal(cancelled, 1);
@@ -286,7 +288,7 @@ test("scenario modal renders and configured checks run through the real reactive
   assert.ok(html.includes("选择演示场景"));
   for (const scenario of CAMERA_DETECTION_SCENARIOS)
     assert.ok(html.includes(scenario.label));
-  assert.equal(cameraDetectionItems(s.detectionConfig).length, 3);
+  assert.equal(cameraDetectionItems(s.detectionConfig).length, 4);
 });
 test("making is a single modal status without any cancel control or result chooser", () => {
   const html = render(
@@ -387,8 +389,8 @@ test("making failure uses the shared bottom sheet with direct reason and return"
   const footer = React.Children.toArray(section.props.children).find(
     (node) => node.type === "footer",
   );
-  const fragment = React.Children.only(footer.props.children);
-  React.Children.toArray(fragment.props.children).at(-1).props.onClick();
+  const returnButton = React.Children.only(footer.props.children);
+  returnButton.props.onClick();
   assert.equal(returned, 1);
 });
 test("making service failure and legacy unknown failures never blame the photo", () => {
@@ -433,20 +435,36 @@ test("making service failure and legacy unknown failures never blame the photo",
   assert.ok(!legacy.includes("请重新制作或更换照片"));
   assert.ok(legacy.includes("本次制作未完成，请稍后再试。"));
 });
-test("checking, content rejection and service error share a sheet with distinct recovery", () => {
-  const checks = [{ id: "person", label: "照片中有人像", status: "pending" }];
+test("checking, soft warning, fail-fast rejection and service error morph in place within one focused sheet", () => {
+  const checks = [
+    {
+      id: "face_detected",
+      label: "清晰正面人脸",
+      status: "checking",
+      checkingNote: "正在确认照片中是否包含清晰正面人脸",
+    },
+    { id: "single_person", label: "画面仅有一人", status: "pending" },
+    { id: "face_in_frame", label: "人脸完整入框", status: "pending" },
+    { id: "background_clean", label: "背景干净简洁", status: "pending" },
+  ];
   const checking = render(
     "CameraTaskSheet",
     state({
       panel: "photoCheck",
       taskSheet: true,
-      detection: { status: "checking", checks },
+      detection: { status: "checking", activeIndex: 0, checks },
     }),
   );
-  assert.ok(checking.includes("取消检测"));
-  assert.ok(checking.includes("data-photo-scan"));
+  assert.ok(checking.includes("正在检测照片"));
+  assert.ok(checking.includes("清晰正面人脸"));
+  assert.ok(checking.includes("检测中"));
+  assert.ok(!checking.includes("取消检测"));
+  assert.ok(!checking.includes("关闭提示"));
+  assert.ok(checking.includes("camera-task-scan-beam"));
+  assert.ok(checking.includes("camera-step-track"));
   assert.ok(!checking.includes('data-failure="true"'));
   assert.ok(!checking.includes("开始制作</button>"));
+
   const passed = render(
     "CameraTaskSheet",
     state({
@@ -454,13 +472,67 @@ test("checking, content rejection and service error share a sheet with distinct 
       taskSheet: true,
       detection: {
         status: "passed",
+        activeIndex: 3,
         checks: checks.map((item) => ({ ...item, status: "passed" })),
       },
     }),
   );
   assert.ok(!passed.includes("无法开始制作"));
-  assert.ok(passed.includes("正在开始制作"));
+  assert.ok(passed.includes("检测通过"));
+  assert.ok(passed.includes("全部检测已通过，即将开始制作"));
+  assert.ok(passed.includes(">通过<"));
   assert.ok(!passed.includes('data-failure="true"'));
+
+  let continued = 0;
+  let replaced = 0;
+  const warningScope = state({
+    panel: "photoCheck",
+    taskSheet: true,
+    detection: {
+      status: "warning",
+      activeIndex: 3,
+      checks: [
+        { id: "face_detected", label: "清晰正面人脸", status: "passed" },
+        { id: "single_person", label: "画面仅有一人", status: "passed" },
+        { id: "face_in_frame", label: "人脸完整入框", status: "passed" },
+        {
+          id: "background_clean",
+          label: "背景干净简洁",
+          status: "warning",
+          note: "照片效果可能不好，建议更换",
+        },
+      ],
+      reasons: [],
+    },
+    continueAfterDetectionWarning() {
+      continued++;
+    },
+    replacePhotoFromDetection() {
+      replaced++;
+    },
+  });
+  const warning = render("CameraTaskSheet", warningScope);
+  assert.ok(warning.includes('data-warning="true"'));
+  assert.ok(warning.includes('id="camera-task-title">背景较杂乱</h2>'));
+  assert.ok(warning.includes("背景干净简洁"));
+  assert.ok(warning.includes("照片效果可能不好，建议更换"));
+  assert.ok(warning.indexOf("仍继续制作") < warning.indexOf("重新拍摄"));
+  assert.ok(!warning.includes('data-failure="true"'));
+  const warnSection = React.Children.only(
+    components.CameraTaskSheet({ scope: warningScope }).props.children,
+  );
+  const warnFooter = React.Children.toArray(warnSection.props.children).find(
+    (node) => node.type === "footer",
+  );
+  const warnPair = React.Children.only(warnFooter.props.children);
+  const [continueBtn, replaceBtn] = React.Children.toArray(
+    warnPair.props.children,
+  );
+  continueBtn.props.onClick();
+  replaceBtn.props.onClick();
+  assert.equal(continued, 1);
+  assert.equal(replaced, 1);
+
   const rejected = render(
     "CameraTaskSheet",
     observable(
@@ -469,48 +541,61 @@ test("checking, content rejection and service error share a sheet with distinct 
         taskSheet: true,
         detection: {
           status: "failed",
+          activeIndex: 1,
           checks: Object.freeze([
-            ...checks.map((item) =>
-              Object.freeze({ ...item, status: "failed" }),
-            ),
             Object.freeze({
-              id: "no_animal",
-              label: "照片中不含动物",
+              id: "face_detected",
+              label: "清晰正面人脸",
               status: "passed",
             }),
+            Object.freeze({
+              id: "single_person",
+              label: "画面仅有一人",
+              status: "failed",
+              note: "画面中包含多人，请使用单人照片后重试",
+            }),
+            Object.freeze({
+              id: "face_in_frame",
+              label: "人脸完整入框",
+              status: "skipped",
+            }),
+            Object.freeze({
+              id: "background_clean",
+              label: "背景干净简洁",
+              status: "skipped",
+            }),
           ]),
-          reasons: ["照片中包含多人"],
+          reasons: [],
         },
       }),
     ),
   );
   assert.ok(rejected.includes('id="camera-task-title">检测未通过</h2>'));
-  assert.ok(!rejected.includes("照片中包含多人"));
-  assert.ok(rejected.includes("未通过"));
+  assert.ok(rejected.includes("画面仅有一人"));
+  assert.ok(rejected.includes(">未通过<"));
+  assert.ok(rejected.includes("画面中包含多人，请使用单人照片后重试"));
   assert.ok(rejected.includes('data-failure="true"'));
-  assert.ok(
-    rejected.indexOf("当前照片不符合制作要求") < rejected.indexOf("<img"),
-  );
   assert.ok(!rejected.includes("camera-task-failure-reasons"));
   assert.ok(rejected.includes('aria-describedby="camera-task-description"'));
-  assert.ok(rejected.indexOf("<img") < rejected.indexOf("检测明细"));
-  assert.ok(rejected.includes("符合要求"));
-  assert.ok(!rejected.includes("data-photo-scan"));
+  assert.ok(!rejected.includes("camera-task-scan-beam"));
   assert.ok(!rejected.includes("重新检测</button>"));
+  assert.ok(!rejected.includes("仍继续制作"));
+
   const error = render(
     "CameraTaskSheet",
     state({
       panel: "photoCheck",
       taskSheet: true,
-      detection: { status: "error", reasons: ["网络异常"] },
+      detection: { status: "error", activeIndex: 0, checks: [], reasons: ["网络异常"] },
     }),
   );
-  assert.ok(error.includes("检测暂未完成"));
+  assert.ok(error.includes('id="camera-task-title">检测暂未完成</h2>'));
+  assert.ok(error.includes("网络异常"));
   assert.ok(error.includes("重新检测"));
   assert.ok(error.includes("返回调整"));
   assert.ok(!error.includes('data-failure="true"'));
 });
-test("making retains complete reasons while configured detection omits all directed advice", () => {
+test("making retains complete reasons while check failure displays only the stopped item note", () => {
   const reason = "照片制作服务暂时不可用，请稍后重新开始。原照片和设置已保留。";
   const making = render(
     "CameraTaskSheet",
@@ -533,6 +618,7 @@ test("making retains complete reasons while configured detection omits all direc
         taskSheet: true,
         detection: {
           status: "failed",
+          activeIndex: 0,
           checks: [],
           reasons: ["照片不符合要求", longReason],
         },
@@ -540,7 +626,6 @@ test("making retains complete reasons while configured detection omits all direc
     ),
   );
   assert.ok(!rejected.includes(longReason));
-  assert.ok(!rejected.includes("照片不符合要求"));
   assert.ok(!rejected.includes("camera-task-failure-reasons"));
   const longMaking = render(
     "CameraTaskSheet",
@@ -552,17 +637,16 @@ test("making retains complete reasons while configured detection omits all direc
   );
   assert.ok(longMaking.includes(longReason));
   assert.ok(longMaking.indexOf(longReason) < longMaking.indexOf("<img"));
-  assert.ok(rejected.includes("原照片和设置已保留"));
   const noReason = render(
     "CameraTaskSheet",
     state({
       panel: "photoCheck",
       taskSheet: true,
-      detection: { status: "failed", checks: [], reasons: [] },
+      detection: { status: "failed", activeIndex: 0, checks: [], reasons: [] },
     }),
   );
   assert.ok(!noReason.includes("暂未获取具体原因"));
-  assert.ok(noReason.includes("当前照片不符合制作要求，暂时无法开始制作。"));
+  assert.ok(noReason.includes("当前照片不符合制作要求，请更换照片后重试"));
   assert.ok(!noReason.includes("camera-task-failure-reasons"));
 });
 test("success result is read-only with watermark and a single unlock action", () => {
@@ -988,6 +1072,8 @@ test("confirmation page keeps spec-ratio frame while containing original uncropp
   );
 
   let cancelled = 0;
+  let continued = 0;
+  let replaced = 0;
   const checkingScope = state({
     spec: idSpec,
     sourcePhoto: { width: 900, height: 1200 },
@@ -998,34 +1084,184 @@ test("confirmation page keeps spec-ratio frame while containing original uncropp
     busy: true,
     detection: {
       status: "checking",
-      checks: [{ id: "person", label: "照片中有人像", status: "pending" }],
+      activeIndex: 0,
+      checks: [
+        {
+          id: "face_detected",
+          label: "清晰正面人脸",
+          status: "checking",
+          checkingNote: "正在确认照片中是否包含清晰正面人脸",
+        },
+        { id: "single_person", label: "画面仅有一人", status: "pending" },
+        { id: "face_in_frame", label: "人脸完整入框", status: "pending" },
+        { id: "background_clean", label: "背景干净简洁", status: "pending" },
+      ],
     },
     closeTaskSheet() {
       cancelled++;
     },
   });
-  const checkingHtml = renderToStaticMarkup(
+  const inlineCheckingHtml = renderToStaticMarkup(
     React.createElement(components.CameraConfirmationPage, {
       scope: checkingScope,
     }),
   );
-  assert.match(checkingHtml, /data-progress="checking"/);
-  assert.doesNotMatch(checkingHtml, /data-photo-scan="true"/);
-  assert.match(checkingHtml, /camera-confirm-scan-beam/);
-  assert.match(checkingHtml, /正在检测照片/);
-  assert.match(checkingHtml, /照片中有人像/);
-  assert.match(checkingHtml, /取消检测/);
+  assert.match(inlineCheckingHtml, /camera-confirm-scan-beam/);
+  assert.match(inlineCheckingHtml, /camera-inline-step-track/);
+  assert.match(inlineCheckingHtml, /清晰正面人脸/);
+  assert.match(inlineCheckingHtml, /检测中/);
+  assert.doesNotMatch(inlineCheckingHtml, /取消检测/);
+  assert.doesNotMatch(inlineCheckingHtml, /camera-inline-check-actions/);
   assert.equal(render("CameraTaskSheet", checkingScope), "");
 
-  const tree = components.CameraConfirmationPage({ scope: checkingScope });
-  function clickCancel(node) {
+  const stepPassedScope = state({
+    spec: idSpec,
+    sourcePhoto: { width: 900, height: 1200 },
+    panel: "photoCheck",
+    taskSheet: true,
+    inlineConfirmationProgress: true,
+    checking: true,
+    busy: true,
+    detection: {
+      status: "checking",
+      activeIndex: 0,
+      checks: [
+        {
+          id: "face_detected",
+          label: "清晰正面人脸",
+          status: "passed",
+          checkingNote: "正在确认照片中是否包含清晰正面人脸",
+        },
+        { id: "single_person", label: "画面仅有一人", status: "pending" },
+        { id: "face_in_frame", label: "人脸完整入框", status: "pending" },
+        { id: "background_clean", label: "背景干净简洁", status: "pending" },
+      ],
+    },
+  });
+  const stepPassedHtml = renderToStaticMarkup(
+    React.createElement(components.CameraConfirmationPage, {
+      scope: stepPassedScope,
+    }),
+  );
+  assert.match(stepPassedHtml, />通过</);
+  assert.match(stepPassedHtml, /已通过，继续检测下一项/);
+  assert.doesNotMatch(stepPassedHtml, /正在确认照片中是否包含清晰正面人脸/);
+
+  const inlineWarnScope = state({
+    spec: idSpec,
+    sourcePhoto: { width: 900, height: 1200 },
+    panel: "photoCheck",
+    taskSheet: true,
+    inlineConfirmationProgress: true,
+    confirmationReplaceLabel: "重新拍摄",
+    canConfigureConfirmation: false,
+    detection: {
+      status: "warning",
+      activeIndex: 3,
+      checks: [
+        { id: "face_detected", label: "清晰正面人脸", status: "passed" },
+        { id: "single_person", label: "画面仅有一人", status: "passed" },
+        { id: "face_in_frame", label: "人脸完整入框", status: "passed" },
+        {
+          id: "background_clean",
+          label: "背景干净简洁",
+          status: "warning",
+          note: "照片效果可能不好，建议更换",
+        },
+      ],
+      reasons: [],
+    },
+    continueAfterDetectionWarning() {
+      continued++;
+    },
+    replacePhotoFromDetection() {
+      replaced++;
+    },
+  });
+  const inlineWarnHtml = renderToStaticMarkup(
+    React.createElement(components.CameraConfirmationPage, {
+      scope: inlineWarnScope,
+    }),
+  );
+  assert.match(inlineWarnHtml, /背景干净简洁/);
+  assert.match(inlineWarnHtml, /背景较杂乱/);
+  assert.match(inlineWarnHtml, /照片效果可能不好，建议更换/);
+  assert.ok(inlineWarnHtml.indexOf("仍继续制作") < inlineWarnHtml.indexOf("重新拍摄"));
+  assert.match(inlineWarnHtml, /class="camera-spec-capsule"[^>]*disabled/);
+  assert.equal(render("CameraTaskSheet", inlineWarnScope), "");
+  const warnTree = components.CameraConfirmationPage({ scope: inlineWarnScope });
+  function clickInlineActions(node) {
     if (!React.isValidElement(node)) return;
-    if (node.props?.className === "camera-confirm-cancel-pill")
-      node.props.onClick();
-    else React.Children.forEach(node.props?.children, clickCancel);
+    if (node.type === "button" && typeof node.props?.onClick === "function") {
+      if (node.props.children === "仍继续制作" || node.props.children === "重新拍摄")
+        node.props.onClick();
+    } else React.Children.forEach(node.props?.children, clickInlineActions);
   }
-  clickCancel(tree);
-  assert.equal(cancelled, 1);
+  clickInlineActions(warnTree);
+  assert.equal(continued, 1);
+  assert.equal(replaced, 1);
+
+  const inlineFailedScope = state({
+    spec: idSpec,
+    sourcePhoto: { width: 900, height: 1200 },
+    panel: "photoCheck",
+    taskSheet: true,
+    inlineConfirmationProgress: true,
+    confirmationReplaceLabel: "重新选择",
+    canConfigureConfirmation: false,
+    detection: {
+      status: "failed",
+      activeIndex: 1,
+      checks: [
+        { id: "face_detected", label: "清晰正面人脸", status: "passed" },
+        {
+          id: "single_person",
+          label: "画面仅有一人",
+          status: "failed",
+          note: "画面中包含多人，请使用单人照片后重试",
+        },
+        { id: "face_in_frame", label: "人脸完整入框", status: "skipped" },
+        { id: "background_clean", label: "背景干净简洁", status: "skipped" },
+      ],
+      reasons: [],
+    },
+  });
+  const inlineFailedHtml = renderToStaticMarkup(
+    React.createElement(components.CameraConfirmationPage, {
+      scope: inlineFailedScope,
+    }),
+  );
+  assert.match(inlineFailedHtml, /画面仅有一人/);
+  assert.match(inlineFailedHtml, />未通过</);
+  assert.match(inlineFailedHtml, /画面中包含多人，请使用单人照片后重试/);
+  assert.doesNotMatch(inlineFailedHtml, /返回调整/);
+  assert.match(inlineFailedHtml, /camera-inline-full-action[^>]*>重新选择</);
+  assert.doesNotMatch(inlineFailedHtml, /仍继续制作/);
+  assert.equal(render("CameraTaskSheet", inlineFailedScope), "");
+
+  const inlineErrorScope = state({
+    spec: idSpec,
+    sourcePhoto: { width: 900, height: 1200 },
+    panel: "photoCheck",
+    taskSheet: true,
+    inlineConfirmationProgress: true,
+    canConfigureConfirmation: false,
+    detection: {
+      status: "error",
+      activeIndex: 0,
+      checks: [],
+      reasons: ["本地检测出现异常，请重新检测。"],
+    },
+  });
+  const inlineErrorHtml = renderToStaticMarkup(
+    React.createElement(components.CameraConfirmationPage, {
+      scope: inlineErrorScope,
+    }),
+  );
+  assert.match(inlineErrorHtml, /<strong>本地照片检测<\/strong>/);
+  assert.match(inlineErrorHtml, /本地检测出现异常，请重新检测。/);
+  assert.match(inlineErrorHtml, />返回</);
+  assert.match(inlineErrorHtml, />重新检测</);
 
   const makingScope = state({
     spec: idSpec,

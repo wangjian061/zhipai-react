@@ -61,25 +61,174 @@ function SchoolCard({ school, onSelect, rail = false, duplicate = false }) {
     </span>
   </button>;
 }
-function FlowCard({ step }) {
-  return <article className="university-school-feature university-flow-card">
-    <div className="university-school-cover">
-      <img src={step.image} alt={step.alt} width="810" height="756" draggable={false} />
+const FLOW_HOLD_MS = 4800;
+const FLOW_REST_MS = 6000;
+
+function FlowFrame({ step, active }) {
+  return <article className="university-flow-frame" data-active={active ? "true" : undefined} aria-hidden={!active || undefined}>
+    <div className="university-flow-art">
+      <div className="university-flow-stage">
+        <img src={step.image} alt={step.alt} width="1200" height="960" draggable={false} />
+      </div>
     </div>
-    <div className="university-flow-copy">
-      <h3><span className="university-flow-number">{step.id}</span>{step.title}</h3>
+    <div className="university-flow-tip">
+      <h3>
+        <span className="university-flow-number">{step.id}</span>
+        <span className="university-flow-title">{step.title}</span>
+      </h3>
       <p>{step.description}</p>
     </div>
   </article>;
 }
 
+function FlowShowcase({ items, controls, initialIndex, paused }) {
+  const count = items.length;
+  const clamp = (value) => (count > 0 ? ((value % count) + count) % count : 0);
+  const start = Number.isInteger(initialIndex) ? Math.max(0, Math.min(initialIndex, Math.max(0, count - 1))) : 0;
+  const [active, setActive] = useState(start);
+  const activeRef = useRef(start);
+  const stageRef = useRef(null);
+  const dragRef = useRef(null);
+  const restUntilRef = useRef(0);
+  const holdingRef = useRef(false);
+  const hoveredRef = useRef(false);
+  const focusedRef = useRef(false);
+
+  activeRef.current = active;
+
+  function selectStep(nextIndex, manual = true) {
+    if (count < 1) return;
+    if (manual) restUntilRef.current = performance.now() + FLOW_REST_MS;
+    const target = clamp(nextIndex);
+    activeRef.current = target;
+    setActive(target);
+  }
+
+  useLayoutEffect(() => {
+    controls.current = {
+      get index() { return activeRef.current; },
+      goTo(target) { selectStep(target, true); },
+      move(delta) { selectStep(activeRef.current + delta, true); },
+    };
+    return () => { controls.current = null; };
+  }, [controls, count]);
+
+  useEffect(() => {
+    if (count <= 1 || paused) return undefined;
+    const doc = stageRef.current?.ownerDocument || document;
+    const win = doc.defaultView || window;
+    const motion = win.matchMedia?.("(prefers-reduced-motion: reduce)");
+    let timer = 0;
+
+    function canTick() {
+      return !doc.hidden && !motion?.matches && !holdingRef.current && !hoveredRef.current && !focusedRef.current;
+    }
+    function arm() {
+      win.clearTimeout(timer);
+      if (!canTick()) return;
+      const wait = Math.max(FLOW_HOLD_MS, restUntilRef.current - win.performance.now());
+      timer = win.setTimeout(() => {
+        if (!canTick()) return;
+        const next = (activeRef.current + 1) % count;
+        activeRef.current = next;
+        setActive(next);
+        arm();
+      }, wait);
+    }
+    const onVisibility = () => {
+      if (doc.hidden) win.clearTimeout(timer);
+      else arm();
+    };
+    const onMotion = () => arm();
+    const onUser = () => {
+      restUntilRef.current = win.performance.now() + FLOW_REST_MS;
+      arm();
+    };
+    const node = stageRef.current;
+    arm();
+    doc.addEventListener("visibilitychange", onVisibility);
+    motion?.addEventListener?.("change", onMotion);
+    node?.addEventListener("pointerup", onUser, { passive: true });
+    node?.addEventListener("touchend", onUser, { passive: true });
+    return () => {
+      win.clearTimeout(timer);
+      doc.removeEventListener("visibilitychange", onVisibility);
+      motion?.removeEventListener?.("change", onMotion);
+      node?.removeEventListener("pointerup", onUser);
+      node?.removeEventListener("touchend", onUser);
+    };
+  }, [count, paused, active]);
+
+  function onPointerDown(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    holdingRef.current = true;
+    dragRef.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+  }
+  function onPointerEnd(event) {
+    holdingRef.current = false;
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag || (drag.id !== undefined && event.pointerId !== drag.id)) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      selectStep(activeRef.current + (dx < 0 ? 1 : -1), true);
+    }
+  }
+  function onKeyDown(event) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    selectStep(activeRef.current + (event.key === "ArrowRight" ? 1 : -1), true);
+  }
+
+  return <section ref={stageRef} className="university-flow-showcase" aria-label="采集流程" tabIndex={0}
+    onKeyDown={onKeyDown}
+    onPointerEnter={(event) => { if (event.pointerType === "mouse") hoveredRef.current = true; }}
+    onPointerLeave={() => { hoveredRef.current = false; holdingRef.current = false; }}
+    onFocus={() => { focusedRef.current = true; }}
+    onBlur={(event) => { if (!stageRef.current?.contains(event.relatedTarget)) focusedRef.current = false; }}>
+    <header className="university-flow-head">
+      <span className="university-flow-heading-group">
+        <svg className="university-flow-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="2" y="2.5" width="12" height="11" rx="2.5" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M5 6.2h6M5 9.6h3.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+        <span className="university-flow-label">采集流程</span>
+      </span>
+      <span className="university-flow-count" aria-live="polite" aria-label={`第 ${active + 1} 步，共 ${count} 步`}>
+        <strong>{active + 1}</strong>/{count}
+      </span>
+    </header>
+    <div className="university-flow-viewport"
+      onPointerDown={onPointerDown} onPointerUp={onPointerEnd} onPointerCancel={() => { holdingRef.current = false; dragRef.current = null; }}>
+      {items.map((item, index) => <FlowFrame key={item.id} step={item} active={index === active} />)}
+    </div>
+    {count > 1 && <div className="university-flow-progress" role="group" aria-label="步骤切换">
+      {items.map((item, index) => (
+        <button key={item.id} type="button" className="university-flow-dot"
+          aria-current={index === active ? "step" : undefined}
+          aria-label={`第 ${index + 1} 步：${item.title}`}
+          onClick={() => selectStep(index, true)}>
+          <span aria-hidden="true" />
+        </button>
+      ))}
+    </div>}
+  </section>;
+}
+
 export function GraduateHeroRail({ items, mode, controls, initialIndex, afterSwitch, onSelect, paused }) {
+  if (mode === "flow") {
+    return <FlowShowcase items={items} controls={controls} initialIndex={initialIndex} paused={paused} />;
+  }
+  return <SchoolHeroRail items={items} controls={controls} initialIndex={initialIndex} afterSwitch={afterSwitch}
+    onSelect={onSelect} paused={paused} />;
+}
+
+function SchoolHeroRail({ items, controls, initialIndex, afterSwitch, onSelect, paused }) {
   const rail = useRef(null);
   const count = items.length;
-  const isFlow = mode === "flow";
   const middleStart = count > 1 ? count : 0;
   const track = count > 1 ? [...items, ...items, ...items] : items;
-
   useLayoutEffect(() => {
     const controller = mountGraduateRail(rail.current, { count, initialIndex, afterSwitch });
     controls.current = controller;
@@ -95,22 +244,17 @@ export function GraduateHeroRail({ items, mode, controls, initialIndex, afterSwi
     if (event.detail !== 0 && controls.current?.centerSide(index)) return;
     onSelect(school.id);
   }
-  function moveWithKeyboard(event) {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    controls.current?.move(event.key === "ArrowRight" ? 1 : -1);
-  }
-  return <section ref={rail} className="university-rail" aria-label={isFlow ? "采集流程" : "正在采集中院校"} data-mode-switch={afterSwitch || undefined}
-    tabIndex={isFlow ? 0 : undefined} onKeyDown={isFlow ? moveWithKeyboard : undefined}>
-    {track.map((item, index) => {
-      const duplicate = index < middleStart || index >= middleStart + count;
-      return <div className="university-rail-item" key={Math.floor(index / count) + ":" + item.id}
-        aria-hidden={duplicate || undefined} onClick={isFlow ? () => controls.current?.centerSide(index) : undefined}>
-        {isFlow ? <FlowCard step={item} /> :
-          <SchoolCard rail school={item} duplicate={duplicate} onSelect={event => selectSchool(event, item, index)} />}
-      </div>;
-    })}
-  </section>;
+  return <div className="university-rail-wrap">
+    <section ref={rail} className="university-rail" aria-label="正在采集中院校" data-mode-switch={afterSwitch || undefined}>
+      {track.map((item, index) => {
+        const duplicate = index < middleStart || index >= middleStart + count;
+        return <div className="university-rail-item" key={Math.floor(index / count) + ":" + item.id}
+          aria-hidden={duplicate || undefined}>
+          <SchoolCard rail school={item} duplicate={duplicate} onSelect={event => selectSchool(event, item, index)} />
+        </div>;
+      })}
+    </section>
+  </div>;
 }
 export default function UniversityCollectionPage({ route }) {
   useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
@@ -123,9 +267,10 @@ export default function UniversityCollectionPage({ route }) {
   const matches = schools.filter((item) => item.organization.includes(query));
   const [term, setTerm] = useState(query);
   const [layer, setLayer] = useState(null);
-  const [heroPreview, setHeroPreview] = useState(() => globalThis.history?.state?.graduateHero);
-  const heroMode = graduateHeroMode(flow?.config, heroPreview?.mode);
+  const [heroPreview] = useState(() => globalThis.history?.state?.graduateHero);
+  const heroMode = graduateHeroMode(flow?.config);
   const heroItems = heroMode === "flow" ? GRADUATE_FLOW_STEPS : activeSchools;
+  const heroInitialIndex = heroPreview?.mode === heroMode ? heroPreview.index : undefined;
   const railControls = useRef(null);
   const modalOpen = !!layer || flow?.panel === "email";
   const scroll = useRef(null);
@@ -173,11 +318,6 @@ export default function UniversityCollectionPage({ route }) {
   function rememberHero(index = railControls.current?.index || 0) {
     rememberGraduateHero(heroMode, index);
   }
-  function changeHeroMode(value) {
-    if (value === heroMode) return;
-    const preview = rememberGraduateHero(value);
-    setHeroPreview({ ...preview, afterSwitch: true });
-  }
   function openSchool(id) {
     if (!mode) rememberHero(activeSchools.findIndex(school => school.id === id));
     if (mode === "search" || mode === "all") {
@@ -224,15 +364,13 @@ export default function UniversityCollectionPage({ route }) {
         <SearchHeader title={title} backLabel="返回毕业生采集" inputRef={search} onBack={back}
           placeholder="输入院校名称" value={term} onChange={setTerm}
           onClear={() => { setTerm(""); if (query) goGraduate(universityLink(mode), true); }} onSearch={submitSearch} />
-      ) : <CollectionHeader title={title} onBack={back} compact image={mode ? cap : undefined} support={!mode && flow} />}
+      ) : <CollectionHeader title={title} onBack={back} compact iconOnlySupport={!mode} image={mode ? cap : undefined} support={!mode && flow} />}
       <div ref={scroll} className={searchMode ? "university-scroll collection-project-search-content" : mode ? "university-scroll" : "university-stage"}>
         {!mode && <>
-          <CollectionHeroModes value={heroMode} onChange={changeHeroMode} />
           {heroItems.length ? <GraduateHeroRail key={heroMode} mode={heroMode} items={heroItems} controls={railControls}
-            initialIndex={heroPreview?.index} afterSwitch={heroPreview?.afterSwitch} onSelect={openSchool} paused={modalOpen} />
+            initialIndex={heroInitialIndex} onSelect={openSchool} paused={modalOpen} />
             : <p className="university-school-empty">当前暂无正在采集的院校。</p>}
-          <section className="university-intake" aria-labelledby="university-intake-title">
-            <h2 id="university-intake-title">识别学信图像采集码</h2>
+          <section className="university-intake university-intake--compact" aria-label="识别学信图像采集码">
             <p>自动识别学籍，获取采集资格</p>
             <button type="button" className="primary-button university-scan-button" onClick={scan}>
               <CollectionIcon name="scan" />{scanLabel}

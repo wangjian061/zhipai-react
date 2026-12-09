@@ -93,14 +93,21 @@ function graduateRailFixture(reduce, { count = 5, ...options } = {}) {
 }
 
 test("graduate rail centers the first item and wraps both ways with reduced motion", () => {
-  const { rail, controller, step, advance } = graduateRailFixture(true);
+  const seen = [];
+  const { rail, controller, step, advance } = graduateRailFixture(true, { onIndexChange: (index) => seen.push(index) });
   try {
     assert.equal(rail.scrollLeft, 5 * step);
     assert.equal(controller.centerSide(5), false);
     assert.equal(controller.centerSide(4), true);
     assert.equal(controller.index, 4);
     assert.equal(rail.scrollLeft, 9 * step);
+    controller.goTo(2);
+    assert.equal(controller.index, 2);
+    assert.equal(rail.scrollLeft, 7 * step);
     controller.move(1);
+    assert.equal(controller.index, 3);
+    assert.deepEqual(seen, [0, 4, 2, 3]);
+    controller.goTo(0);
     assert.equal(rail.scrollLeft, 5 * step);
     advance(30_000);
     assert.equal(controller.index, 0);

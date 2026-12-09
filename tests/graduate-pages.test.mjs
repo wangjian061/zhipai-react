@@ -169,24 +169,29 @@ test("graduate hero config defaults to the five illustrated instructions, with a
   assert.equal(GRADUATE_FLOW_STEPS[4].title, collectionStatusInfo("uploaded").label);
   assert.match(GRADUATE_FLOW_STEPS[4].description, /已成功上传至学信网/);
   const html = renderToStaticMarkup(React.createElement(UniversityLanding, { route: universityPath }));
-  assert.match(html, /role="radiogroup" aria-label="原型配置切换 · 正式版由后台配置"/);
-  assert.match(html, /class="university-hero-mode-note" aria-hidden="true">原型切换/);
-  assert.match(html, /type="radio"[^>]*checked=""[^>]*value="flow"/);
-  const rail = html.match(/<section class="university-rail"[^>]*>(.*?)<\/section>/s)[1];
-  assert.equal((rail.match(/<article /g) || []).length, 15);
-  assert.equal((rail.match(/aria-hidden="true"/g) || []).length, 10);
-  assert.doesNotMatch(rail, /<button|university-school-date|university-school-enter/);
+  assert.doesNotMatch(html, /原型配置切换|原型切换|合作院校|university-rail-heading|university-editorial-head/);
+  assert.match(html, /collection-themed-hero has-back is-compact has-icon-support[\s\S]*<h1>毕业生图像采集<\/h1>/);
+  assert.doesNotMatch(html, /university-rail-dot|<h2 id="university-intake-title"/);
+  assert.match(html, /class="university-intake university-intake--compact" aria-label="识别学信图像采集码"><p>自动识别学籍，获取采集资格<\/p>/);
+  assert.match(html, /class="university-flow-label">采集流程<\/span>/);
+  assert.match(html, /class="university-flow-count" aria-live="polite" aria-label="第 1 步，共 5 步"><strong>1<\/strong>\/5</);
+  const stage = html.match(/<section class="university-flow-showcase"[^>]*>(.*?)<\/section>/s)[1];
+  assert.equal((stage.match(/<article /g) || []).length, 5);
+  assert.equal((stage.match(/data-active="true"/g) || []).length, 1);
+  assert.equal((stage.match(/class="university-flow-dot"/g) || []).length, 5);
+  const viewport = stage.match(/<div class="university-flow-viewport">(.*?)<\/div><div class="university-flow-progress"/s)[1];
+  assert.doesNotMatch(viewport, /<button|university-school-date|university-school-enter/);
   for (const { title, description, image } of GRADUATE_FLOW_STEPS) {
-    assert.ok(rail.includes(title) && rail.includes(description) && rail.includes(image));
-    const webp = readFileSync(new URL("../public" + image, import.meta.url));
-    assert.equal(webp.toString("ascii", 8, 16), "WEBPVP8 ");
-    assert.deepEqual([webp.readUInt16LE(26) & 0x3fff, webp.readUInt16LE(28) & 0x3fff], [810, 756]);
+    assert.ok(viewport.includes(title) && viewport.includes(description) && viewport.includes(image));
+    const png = readFileSync(new URL("../public" + image, import.meta.url));
+    assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [1200, 960, 6]);
   }
   const schools = [{ id: "sample", organization: "海南师范大学", status: "ongoing",
     image: "assets/campus-hainan.webp", crest: "assets/university-hainnu-crest.webp", date: "2026-08-01 至 2026-11-30" }];
   const school = renderToStaticMarkup(React.createElement(GraduateHeroRail, { mode: "schools", items: schools, controls: { current: null } }));
   assert.match(school, /<button.*university-school-crest.*海南师范大学.*进行中.*开始时间.*结束时间.*university-school-enter/s);
-  assert.doesNotMatch(school, /university-flow-card/);
+  assert.doesNotMatch(school, /university-flow-card|university-flow-slide/);
 });
 
 test("the dock opens the code guide with access to the sample and scanner", () => {

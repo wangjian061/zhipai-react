@@ -292,6 +292,174 @@
   background: linear-gradient(90deg, #38bdf8, #3b82f6, #93c5fd);
   animation: camera-confirm-track 1.5s ease-in-out infinite;
 }
+.camera-inline-check-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.camera-inline-check-panel:focus {
+  outline: none;
+}
+.camera-inline-step-track {
+  display: grid;
+  grid-template-columns: repeat(4, 30px);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.camera-inline-step-track > li {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 16%);
+}
+.camera-inline-step-track > li[data-status="passed"] {
+  background: #22c55e;
+}
+.camera-inline-step-track > li[data-status="checking"] {
+  background: #3b82f6;
+  animation: camera-inline-bar-pulse 1.05s ease-in-out infinite;
+}
+.camera-inline-step-track > li[data-status="failed"] {
+  background: #ef4444;
+}
+.camera-inline-step-track > li[data-status="warning"] {
+  background: #f59e0b;
+}
+.camera-inline-focus-card {
+  width: 100%;
+  min-height: 76px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: rgb(18 26 44 / 86%);
+  border: 1px solid rgb(255 255 255 / 12%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: camera-inline-card-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.camera-inline-focus-icon {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgb(59 130 246 / 16%);
+  color: #60a5fa;
+}
+.camera-inline-focus-icon[data-status="checking"]::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid rgb(96 165 250 / 18%);
+  border-top-color: #60a5fa;
+  animation: camera-workflow-spin 820ms linear infinite;
+}
+.camera-inline-focus-icon[data-status="passed"] {
+  background: rgb(34 197 94 / 16%);
+  color: #4ade80;
+}
+.camera-inline-focus-icon[data-status="failed"] {
+  background: rgb(239 68 68 / 16%);
+  color: #f87171;
+}
+.camera-inline-focus-icon[data-status="warning"] {
+  background: rgb(245 158 11 / 18%);
+  color: #fbbf24;
+}
+.camera-inline-focus-icon[data-status="unknown"] {
+  background: rgb(255 255 255 / 10%);
+  color: rgb(255 255 255 / 66%);
+}
+.camera-inline-focus-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.camera-inline-focus-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.camera-inline-focus-head > strong {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.camera-inline-focus-status {
+  flex: none;
+  text-align: right;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 64%);
+}
+.camera-inline-focus-status[data-status="checking"] {
+  color: #60a5fa;
+}
+.camera-inline-focus-status[data-status="passed"] {
+  color: #4ade80;
+}
+.camera-inline-focus-status[data-status="failed"] {
+  color: #f87171;
+}
+.camera-inline-focus-status[data-status="warning"] {
+  color: #fbbf24;
+}
+.camera-inline-focus-note {
+  margin: 0;
+  color: rgb(255 255 255 / 72%);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.camera-inline-focus-card[data-status="failed"] .camera-inline-focus-note {
+  color: rgb(255 255 255 / 88%);
+}
+.camera-inline-focus-card[data-status="warning"] .camera-inline-focus-note {
+  color: #fde68a;
+}
+.camera-inline-check-actions .camera-inline-full-action {
+  flex: 1;
+  width: 100%;
+}
+@keyframes camera-inline-bar-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+@keyframes camera-inline-card-enter {
+  from {
+    transform: translateY(4px);
+    opacity: 0.65;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camera-inline-step-track > li[data-status="checking"],
+  .camera-inline-focus-card,
+  .camera-inline-focus-icon[data-status="checking"]::after {
+    animation: none;
+  }
+}
 .camera-confirm-dock {
   position: absolute;
   left: 0;

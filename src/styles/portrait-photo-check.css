@@ -56,6 +56,21 @@
 .portrait-check-status.passed .portrait-check-mark {
   background: #d7ece2;
 }
+.portrait-check-status.warning {
+  background: var(--ui-warning-fill, #fffbeb);
+  color: #92400e;
+}
+.portrait-check-status.warning p {
+  color: #9a5b13;
+}
+.portrait-check-status.warning .portrait-check-mark {
+  background: #fde68a;
+  color: #92400e;
+}
+.portrait-check-status.warning button {
+  color: #b45309;
+  font-weight: 600;
+}
 .portrait-check-status.rejected {
   background: var(--ui-danger-fill);
   color: var(--ui-danger-ink);

@@ -15,128 +15,264 @@
   max-height: calc(100% - var(--device-status-height, 62px) - 16px);
   padding: 0;
   overflow: hidden;
-  background: #fff;
+  background: var(--ui-surface, #fff);
   border-radius: 24px 24px 0 0;
   color: var(--ui-heading);
   animation: camera-task-enter 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .camera-task-sheet.ui-sheet > .ui-sheet-header {
+  gap: 8px;
   border-bottom: 0;
-  padding-bottom: 8px;
+  padding-bottom: 6px;
+}
+.camera-task-sheet.ui-sheet > .ui-sheet-header h2 {
+  flex: 1;
+  min-width: 0;
+  color: var(--ui-heading);
 }
 .camera-task-sheet .ui-sheet-header svg {
   width: 20px;
   height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: 1.8;
+}
+.camera-task-status-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--ui-danger-ink);
+}
+.camera-task-sheet[data-phase="making-failure"] {
+  --camera-failure-ink: var(--ui-danger-ink);
+  --camera-failure-surface: var(--ui-danger-fill);
+  background: linear-gradient(
+    180deg,
+    var(--camera-failure-surface) 0 48px,
+    var(--ui-surface, #fff) 48px 100%
+  );
+}
+.camera-task-sheet[data-phase="making-failure"] > .ui-sheet-header {
+  background: var(--camera-failure-surface);
+}
+.camera-task-sheet[data-phase="making-failure"] > .ui-sheet-header h2,
+.camera-task-sheet[data-phase="making-failure"] .camera-task-status-icon {
+  color: var(--camera-failure-ink);
 }
 .camera-task-sheet .ui-sheet-body {
-  padding: 12px 20px 24px;
+  padding: 0;
+  overflow-y: auto;
 }
-.camera-task-overview {
+
+/* Clean step-by-step layout: centered photo -> 4 slim bars -> single airy row card */
+.camera-step-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 20px 16px;
+}
+.camera-stage-photo {
+  position: relative;
+  width: 104px;
+  height: 136px;
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #edf1f6;
+  box-shadow: 0 6px 18px rgb(17 28 56 / 8%);
+}
+.camera-stage-photo > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.camera-task-scan-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(0 50 255 / 5%), rgb(0 50 255 / 2%));
+  pointer-events: none;
+}
+.camera-task-scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #3b82f6 25%,
+    #93c5fd 50%,
+    #3b82f6 75%,
+    transparent 100%
+  );
+  box-shadow: 0 2px 10px rgb(59 130 246 / 65%);
+  animation: camera-task-scan 1.35s ease-in-out infinite alternate;
+}
+
+/* 4-segment slim progress bar */
+.camera-step-track {
+  display: grid;
+  grid-template-columns: repeat(4, 28px);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.camera-step-track > li {
+  height: 4px;
+  border-radius: 999px;
+  background: #e4eaf3;
+}
+.camera-step-track > li[data-status="passed"] {
+  background: #16a34a;
+}
+.camera-step-track > li[data-status="checking"] {
+  background: var(--brand-blue);
+  animation: camera-bar-pulse 1.05s ease-in-out infinite;
+}
+.camera-step-track > li[data-status="failed"] {
+  background: var(--ui-danger-ink);
+}
+.camera-step-track > li[data-status="warning"] {
+  background: var(--ui-warning-ink, #d97706);
+}
+
+/* Single unified focus card */
+.camera-focus-card {
+  width: 100%;
+  min-height: 76px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--ui-input-fill, #f3f6fb);
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
+  animation: camera-focus-enter 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
+.camera-focus-icon {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--brand-blue);
+}
+.camera-focus-icon[data-status="checking"]::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid rgb(0 50 255 / 12%);
+  border-top-color: var(--brand-blue);
+  animation: camera-task-spin 820ms linear infinite;
+}
+.camera-focus-icon[data-status="passed"] {
+  background: #eaf8ef;
+  color: #16a34a;
+}
+.camera-focus-icon[data-status="failed"] {
+  background: #feecec;
+  color: var(--ui-danger-ink);
+}
+.camera-focus-icon[data-status="warning"] {
+  background: #fef5e7;
+  color: var(--ui-warning-ink, #d97706);
+}
+.camera-focus-icon[data-status="unknown"] {
+  background: #eaeff6;
+  color: #64748b;
+}
+.camera-focus-svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.camera-focus-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.camera-focus-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.camera-focus-head > strong {
+  color: var(--ui-heading);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.camera-focus-status {
+  flex: none;
+  text-align: right;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: #64748b;
+}
+.camera-focus-status[data-status="checking"] {
+  color: var(--brand-blue);
+}
+.camera-focus-status[data-status="passed"] {
+  color: #16a34a;
+}
+.camera-focus-status[data-status="failed"] {
+  color: var(--ui-danger-ink);
+}
+.camera-focus-status[data-status="warning"] {
+  color: var(--ui-warning-ink, #d97706);
+}
+.camera-focus-note {
+  margin: 0;
+  color: #64748b;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.camera-focus-card[data-status="warning"] .camera-focus-note {
+  color: #92400e;
+}
+
+/* Shared making failure drawer styles */
 .camera-task-thumbnail {
   flex: none;
   position: relative;
-  width: 80px;
-  height: 112px;
+  width: 56px;
+  height: 76px;
   margin: 0;
+  border-radius: 10px;
   overflow: hidden;
-  background: #e9edf3;
+  background: #edf1f6;
 }
 .camera-task-thumbnail > img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-}
-.camera-task-overview > p {
-  margin: 0;
-  min-width: 0;
-  color: #53637b;
-  font-size: 15px;
-  line-height: 1.7;
-}
-.camera-check-items {
-  display: grid;
-  gap: 16px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.camera-check-items > li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: 14px;
-  line-height: 1.6;
-}
-.camera-check-status {
-  flex: none;
-  color: #53637b;
-}
-.camera-check-items > li > span:first-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.camera-check-items [data-status="passed"] .camera-check-status {
-  color: #23764f;
-}
-.camera-check-items [data-status="failed"] .camera-check-status {
-  color: var(--ui-danger-ink);
-}
-.camera-task-reasons {
-  margin-top: 24px;
-}
-.camera-task-reasons h3 {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.camera-task-reasons p {
-  margin: 0;
-  color: #53637b;
-  font-size: 15px;
-  line-height: 1.75;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.camera-task-reasons p + p {
-  margin-top: 12px;
-}
-.camera-task-sheet[data-failure="true"] {
-  --camera-failure-ink: var(--ui-danger-ink);
-  --camera-failure-surface: var(--ui-danger-fill);
-}
-.camera-task-sheet[data-failure="true"] > .ui-sheet-header {
-  gap: 10px;
-  background: var(--camera-failure-surface);
-}
-.camera-task-sheet[data-failure="true"] > .ui-sheet-header h2 {
-  color: var(--camera-failure-ink);
-}
-.camera-task-sheet[data-failure="true"] .camera-task-status-icon {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  color: var(--camera-failure-ink);
-}
-.camera-task-sheet[data-failure="true"] > .ui-sheet-body {
-  padding: 0;
+  object-fit: cover;
 }
 .camera-task-failure-result {
-  padding: 0 20px 24px;
+  padding: 0 20px 20px;
   background: var(--camera-failure-surface);
 }
 .camera-task-failure-result > p {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   color: #93404b;
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: 14px;
+  line-height: 1.6;
 }
 .camera-task-failure-result > p:last-child {
   margin-bottom: 0;
@@ -144,25 +280,23 @@
 #camera-task-failure-reasons p {
   margin: 0;
   color: #402b32;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 500;
-  line-height: 1.75;
+  line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 #camera-task-failure-reasons p + p {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .camera-task-failure-support {
-  padding: 20px;
+  padding: 18px 20px;
   background: #fff;
 }
-.camera-task-failure-support .camera-task-overview {
+.camera-task-overview {
+  display: flex;
+  align-items: center;
   gap: 12px;
-}
-.camera-task-failure-support .camera-task-thumbnail {
-  width: 56px;
-  height: 78.4px;
 }
 .camera-task-failure-support .camera-task-overview > div {
   min-width: 0;
@@ -172,42 +306,50 @@
   margin: 0;
   color: #53637b;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
 .camera-task-failure-support h3 {
   margin-bottom: 4px;
   font-weight: 600;
-}
-.camera-task-failure-checks {
-  margin-top: 20px;
-}
-.camera-task-failure-checks h3 {
-  margin-bottom: 12px;
-}
-.camera-task-failure-checks .camera-check-items {
-  gap: 12px;
-  margin-top: 0;
-  color: #53637b;
-}
-.camera-task-failure-checks [data-status="passed"] .camera-check-status {
-  color: #53637b;
-}
-.camera-task-failure-checks [data-status="failed"] {
-  color: var(--camera-failure-ink);
-  font-weight: 600;
-}
-.camera-task-sheet .camera-task-actions {
-  border-top: 0;
+  color: var(--ui-heading);
 }
 
+/* Footer */
+.camera-task-sheet .camera-task-actions {
+  border-top: 0;
+  padding-top: 4px;
+}
+.camera-task-actions-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.camera-task-actions button {
+  min-height: 46px;
+  width: 100%;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.camera-task-secondary {
+  background: var(--ui-input-fill, #f3f6fb);
+  color: var(--ui-heading);
+}
+.camera-task-secondary:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
 .camera-task-sheet button:focus-visible {
   outline: 2px solid var(--brand-blue);
-  outline-offset: -4px;
+  outline-offset: -3px;
 }
-.camera-task-sheet button:active {
+.camera-task-sheet button:active:not(:disabled) {
   filter: brightness(0.96);
 }
+
 @keyframes camera-task-enter {
   from {
     transform: translateY(16px);
@@ -218,8 +360,48 @@
     opacity: 1;
   }
 }
+@keyframes camera-focus-enter {
+  from {
+    transform: translateY(4px);
+    opacity: 0.65;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes camera-bar-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes camera-task-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes camera-task-scan {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: translateY(128px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .camera-task-sheet {
+  .camera-task-sheet,
+  .camera-focus-card,
+  .camera-step-track > li[data-status="checking"],
+  .camera-focus-icon[data-status="checking"]::after,
+  .camera-task-scan-beam {
     animation: none;
+  }
+  .camera-task-scan-beam {
+    top: 50%;
+    transform: translateY(-50%);
   }
 }

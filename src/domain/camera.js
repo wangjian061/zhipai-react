@@ -454,6 +454,7 @@ registerController("cameraStudio", () => ({
       !!this.sourcePhoto?.blob &&
       !this.collectionCapture &&
       !versionIsProtected(this.draft) &&
+      this.panel !== "photoCheck" &&
       !this.busy
     );
   },
@@ -567,9 +568,7 @@ registerController("cameraStudio", () => ({
   get inlineConfirmationProgress() {
     return (
       this.step === "confirm" &&
-      ((this.panel === "photoCheck" &&
-        ["checking", "passed"].includes(this.detection?.status)) ||
-        this.panel === "making")
+      (this.panel === "photoCheck" || this.panel === "making")
     );
   },
   get checking() {
@@ -1302,6 +1301,7 @@ registerController("cameraStudio", () => ({
       this.step = [
         "failed",
         "awaiting_result",
+        "check_warning",
         "check_failed",
         "check_error",
       ].includes(this.draft.status)
@@ -1312,7 +1312,11 @@ registerController("cameraStudio", () => ({
             : "editor"
           : "confirm";
       this.cameraStep = this.step;
-      if (["check_failed", "check_error"].includes(this.draft.status)) {
+      if (
+        ["check_warning", "check_failed", "check_error"].includes(
+          this.draft.status,
+        )
+      ) {
         this.panel = "photoCheck";
         if (!this.detection)
           this.detection = {
@@ -1400,6 +1404,8 @@ registerController("cameraStudio", () => ({
   back() {
     if (
       this.processing ||
+      this.checking ||
+      (this.panel === "photoCheck" && this.detection?.status === "passed") ||
       this.paying ||
       this.saving ||
       this.selectionSaving ||
@@ -2053,6 +2059,14 @@ registerController("cameraStudio", () => ({
     this.persistConfirmationSettings();
     this.focusCameraDialog();
   },
+  clearDetectionStepTimers() {
+    if (!Array.isArray(this.detectionStepTimers)) {
+      this.detectionStepTimers = [];
+      return;
+    }
+    for (const id of this.detectionStepTimers) clearTimeout(id);
+    this.detectionStepTimers = [];
+  },
   async chooseDetectionScenario(scenario) {
     if (
       this.panel !== "detectionScenario" ||
@@ -2067,35 +2081,119 @@ registerController("cameraStudio", () => ({
       return;
     if (!this.validateCreationSettings()) return;
     const token = ++this.task;
+    this.clearDetectionStepTimers();
     this.error = "";
     this.draft.status = "checking";
     this.draft.failureReason = "";
     this.draft.failureStage = "detection";
     this.draft.failureKind = null;
     this.draft.detectionProof = null;
+    const configured = cameraDetectionItems(this.detectionConfig) || [];
+    const resolvedPreview = evaluateCameraDetection(
+      this.detectionConfig,
+      scenario,
+    );
+    const stopIndex = Math.max(
+      0,
+      Math.min(
+        Number.isInteger(resolvedPreview.activeIndex)
+          ? resolvedPreview.activeIndex
+          : configured.length - 1,
+        Math.max(0, configured.length - 1),
+      ),
+    );
     this.detection = {
       status: "checking",
-      checks: (cameraDetectionItems(this.detectionConfig) || []).map(
-        (item) => ({ ...item, status: "pending" }),
-      ),
+      activeIndex: 0,
+      checks: configured.map((item, idx) => ({
+        ...item,
+        status: idx === 0 ? "checking" : "pending",
+      })),
       reasons: [],
     };
     this.draft.detectionResult = this.detection;
     this.panel = "photoCheck";
     this.focusCameraDialog();
+    const stepsToRun = stopIndex + 1;
+    const stepMs = 360;
+    const totalCheckMs =
+      scenario === "error" ? 420 : Math.max(420, stepsToRun * stepMs + 60);
+    if (configured.length > 0 && scenario !== "error") {
+      const timers = [];
+      for (let stepIdx = 0; stepIdx < stepsToRun; stepIdx++) {
+        const isLastStep = stepIdx === stopIndex;
+        if (!isLastStep) {
+          const passDelay = stepIdx * stepMs + 230;
+          const nextDelay = (stepIdx + 1) * stepMs;
+          timers.push(
+            setTimeout(() => {
+              if (
+                token !== this.task ||
+                !this.active ||
+                this.panel !== "photoCheck" ||
+                this.detection?.status !== "checking"
+              )
+                return;
+              this.detection = {
+                status: "checking",
+                activeIndex: stepIdx,
+                checks: configured.map((item, idx) => ({
+                  ...item,
+                  status: idx <= stepIdx ? "passed" : "pending",
+                })),
+                reasons: [],
+              };
+              this.draft.detectionResult = this.detection;
+            }, passDelay),
+          );
+          timers.push(
+            setTimeout(() => {
+              if (
+                token !== this.task ||
+                !this.active ||
+                this.panel !== "photoCheck" ||
+                this.detection?.status !== "checking"
+              )
+                return;
+              this.detection = {
+                status: "checking",
+                activeIndex: stepIdx + 1,
+                checks: configured.map((item, idx) => ({
+                  ...item,
+                  status:
+                    idx <= stepIdx
+                      ? "passed"
+                      : idx === stepIdx + 1
+                        ? "checking"
+                        : "pending",
+                })),
+                reasons: [],
+              };
+              this.draft.detectionResult = this.detection;
+            }, nextDelay),
+          );
+        }
+      }
+      this.detectionStepTimers = timers;
+    }
     try {
       await this.persistConfirmationSettings();
       if (token !== this.task || !this.active) return;
       await cameraAwait(
-        new Promise((resolve) => setTimeout(resolve, 1800)),
+        new Promise((resolve) => setTimeout(resolve, totalCheckMs)),
         10000,
       );
       if (token !== this.task || !this.active) return;
+      this.clearDetectionStepTimers();
       this.detection = evaluateCameraDetection(this.detectionConfig, scenario);
       this.draft.detectionResult = this.detection;
       if (this.detection.status !== "passed") {
         this.draft.status =
-          this.detection.status === "error" ? "check_error" : "check_failed";
+          this.detection.status === "error"
+            ? "check_error"
+            : this.detection.status === "warning"
+              ? "check_warning"
+              : "check_failed";
         await this.persistConfirmationSettings();
         if (token === this.task && this.active) this.focusCameraDialog();
         return;
@@ -2109,13 +2207,19 @@ registerController("cameraStudio", () => ({
       this.draft.failureStage = null;
       await this.persistConfirmationSettings();
       if (token !== this.task || !this.active) return;
+      await cameraAwait(
+        new Promise((resolve) => setTimeout(resolve, 450)),
+        2000,
+      );
+      if (token !== this.task || !this.active) return;
       await this.beginMaking();
     } catch (_) {
+      this.clearDetectionStepTimers();
       if (token !== this.task || !this.active) return;
       this.detection = {
         status: "error",
         checks: [],
-        reasons: ["检测未能完成，请检查网络后重新检测。"],
+        reasons: ["本地检测未能完成，请重新检测。"],
       };
       this.draft.status = "check_error";
       this.draft.detectionResult = this.detection;
@@ -2124,8 +2228,54 @@ registerController("cameraStudio", () => ({
       this.focusCameraDialog();
     }
   },
-  closeTaskSheet() {
+  async continueAfterDetectionWarning() {
+    if (
+      this.panel !== "photoCheck" ||
+      this.detection?.status !== "warning" ||
+      !this.active ||
+      !this.sourcePhoto?.blob ||
+      this.busy ||
+      this.step !== "confirm"
+    )
+      return;
+    if (!this.validateCreationSettings()) return;
+    this.clearDetectionStepTimers();
+    this.draft.detectionProof = {
+      sessionId: this.draft.id,
+      sourceId: this.sourcePhoto.id || this.draft.id,
+      signature: cameraDetectionSignature(this.detectionConfig),
+      warningAcknowledged: true,
+    };
+    this.draft.status = "queued";
+    this.draft.failureStage = null;
+    await this.persistConfirmationSettings();
+    await this.beginMaking();
+  },
+  replacePhotoFromDetection() {
     if (!this.taskSheet) return;
+    this.clearDetectionStepTimers();
+    this.task++;
+    this.panel = null;
+    this.draft.status = "queued";
+    this.draft.failureReason = "";
+    this.draft.failureStage = null;
+    this.draft.failureKind = null;
+    this.draft.detectionProof = null;
+    this.draft.detectionResult = null;
+    this.detection = null;
+    this.error = "";
+    this.persistConfirmationSettings();
+    this.replaceConfirmationPhoto();
+  },
+  closeTaskSheet() {
+    if (
+      !this.taskSheet ||
+      this.checking ||
+      (this.panel === "photoCheck" &&
+        ["checking", "passed"].includes(this.detection?.status))
+    )
+      return;
+    this.clearDetectionStepTimers();
     this.task++;
     this.panel = null;
     this.draft.status = "queued";
@@ -2147,7 +2297,7 @@ registerController("cameraStudio", () => ({
     if (
       !this.validDetection ||
       this.panel !== "photoCheck" ||
-      this.detection?.status !== "passed" ||
+      !["passed", "warning"].includes(this.detection?.status) ||
       this.draft.status !== "queued"
     )
       return;

@@ -687,7 +687,8 @@ registerController("toolStudio", () => ({
   },
   get portraitEligible() {
     return (
-      !this.config.requiresPortrait || this.portraitCheck.status === "passed"
+      !this.config.requiresPortrait ||
+      ["passed", "warning"].includes(this.portraitCheck.status)
     );
   },
   get showPortraitCheck() {
@@ -1324,45 +1325,60 @@ registerController("toolStudio", () => ({
       if (token === this.task) this.stage = "ready";
     }
   },
-  async choosePortraitOutcome(outcome, reason = "not_id") {
+  async choosePortraitOutcome(outcome, reason = "no_face") {
     if (
       !this.config.requiresPortrait ||
       !this.photo ||
       this.busy ||
       this.panel !== "portraitOutcome" ||
       this.portraitCheck.status !== "awaiting" ||
-      !["passed", "rejected", "error"].includes(outcome)
+      !["passed", "warning", "rejected", "error"].includes(outcome)
     )
       return;
+    const isBackgroundWarning =
+      outcome === "warning" ||
+      (outcome === "rejected" && reason === "background");
+    const effectiveOutcome = isBackgroundWarning ? "warning" : outcome;
     const reasons = this.action === "repair" ? {
       not_id: "请选择一张单人、正面、面部清晰的照片。",
-      no_face: "未识别到清晰人脸，请重新选择照片。",
-      multiple_faces: "照片包含多人，请重新选择只有一人的照片。",
+      no_face: "未检测到人脸，请重新选择照片。",
+      multiple_faces: "画面中包含多人，请重新选择仅有一人的照片。",
+      face_out_of_frame: "人脸未完整处于照片范围内，请重新选择。",
     } : {
       not_id:
-        "当前照片不是人像证件照，请上传背景简洁、人物居中的单人正面证件照。",
-      no_face: "未识别到清晰人脸，请重新选择单人正面证件照。",
-      multiple_faces: "照片包含多人，暂不支持当前操作，请重新选择单人证件照。",
-      background: "照片背景较复杂，不符合证件照要求，请重新选择。",
+        "当前照片不符合证件照检测要求，请上传单人、正面且人脸完整的照片。",
+      no_face: "未检测到人脸，请重新选择单人正面证件照。",
+      multiple_faces: "画面中包含多人，暂不支持当前操作，请重新选择单人证件照。",
+      face_out_of_frame: "人脸未完整处于照片范围内，请重新选择单人正面照片。",
     };
-    const failureReason = Object.hasOwn(reasons, reason) ? reason : "not_id";
+    const failureReason = Object.hasOwn(reasons, reason) ? reason : "no_face";
     this.portraitCheck = {
-      status: outcome,
+      status: effectiveOutcome,
       reasons:
-        outcome === "passed"
+        effectiveOutcome === "passed"
           ? []
-          : [
-              {
-                code: outcome === "error" ? "unavailable" : failureReason,
-                message:
-                  outcome === "error"
-                    ? "照片检查未完成，请重试。通过检查前无法继续当前操作。"
-                    : reasons[failureReason],
-              },
-            ],
+          : effectiveOutcome === "warning"
+            ? [
+                {
+                  code: "background",
+                  message: "照片效果可能不好，建议更换",
+                },
+              ]
+            : [
+                {
+                  code:
+                    effectiveOutcome === "error"
+                      ? "unavailable"
+                      : failureReason,
+                  message:
+                    effectiveOutcome === "error"
+                      ? "照片检查未完成，请重试。通过检查前无法继续当前操作。"
+                      : reasons[failureReason],
+                },
+              ],
     };
     this.closePanel();
-    if (outcome === "passed") {
+    if (["passed", "warning"].includes(effectiveOutcome)) {
       if (this.action === "background") this.backgroundEditing = true;
       if (["outfit", "background"].includes(this.action) && !this.standardized)
         await this.standardize();

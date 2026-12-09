@@ -159,6 +159,7 @@ test("enrollment returns to its saved step or school wall from search, details, 
     assert.equal(location.href, landing);
     assert.deepEqual(history.state.enrollmentHero, { mode: "flow", index: 4 });
     assert.deepEqual(history.state.collectionCategoryBack, categoryBack);
+    s.config.enrollmentHeroMode = "schools";
     rememberEnrollmentHero("schools");
     s.openProject("enrollment");
     assert.equal(s.project.organization, "示例学院");
@@ -168,6 +169,7 @@ test("enrollment returns to its saved step or school wall from search, details, 
     assert.equal(s.recordCategory, "enrollment");
     s.back();
     assert.deepEqual(history.state.enrollmentHero, { mode: "schools", index: 0 });
+    s.config.enrollmentHeroMode = "flow";
     rememberEnrollmentHero("flow", 5);
     openCollectionPrint(layoutPrintPath);
     assert.equal(location.searchParams.get("preset"), "layout");
@@ -190,7 +192,10 @@ test("each category landing opens public support directly and closes on the same
       const landing = () => category === "graduate"
         ? renderToStaticMarkup(React.createElement(CollectionHeader, { title: "毕业生图像采集", compact: true, support: s }))
         : render(Projects, s);
-      assert.match(landing(), /aria-haspopup="dialog" aria-expanded="false"[^>]*><svg[^>]*><use href="#i-nav-service"[^>]*><\/use><\/svg>客服/);
+      const supportPattern = category === "enrollment"
+        ? /collection-hero-support is-icon-only" aria-label="客服" aria-haspopup="dialog" aria-expanded="false"[^>]*><svg[^>]*><use href="#i-nav-service"[^>]*><\/use><\/svg><\/button>/
+        : /aria-haspopup="dialog" aria-expanded="false"[^>]*><svg[^>]*><use href="#i-nav-service"[^>]*><\/use><\/svg>客服/;
+      assert.match(landing(), supportPattern);
       if (category === "association") s.$refs.associationRail = { scrollLeft: 112 };
       const url = location.href;
       for (const close of [() => s.closePanel(), () => history.back()]) {
@@ -200,7 +205,7 @@ test("each category landing opens public support directly and closes on the same
         assert.equal(history.state.collectionContactFor, category);
         s.sync();
         assert.equal(s.panel, "email");
-        assert.match(landing(), /collection-hero-support" aria-haspopup="dialog" aria-expanded="true"/);
+        assert.match(landing(), /collection-hero-support(?:\s+is-icon-only)?"(?: aria-label="客服")? aria-haspopup="dialog" aria-expanded="true"/);
         const sheet = render(CollectionSupportDrawer, s);
         assert.match(sheet, /联系知拍客服/);
         assert.match(sheet, /复制邮箱/);

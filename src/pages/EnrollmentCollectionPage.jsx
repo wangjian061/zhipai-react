@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import CollectionHeader from "../components/CollectionHeader.jsx";
 import { CollectionIcon } from "../components/CollectionHome.jsx";
 import CollectionSchoolDock from "../components/CollectionSchoolDock.jsx";
-import { CollectionHeroModes, GraduateHeroRail } from "./UniversityCollectionPage.jsx";
+import { GraduateHeroRail } from "./UniversityCollectionPage.jsx";
 import { ENROLLMENT_FLOW_STEPS, enrollmentHeroMode } from "../domain/collection-config.js";
 import { layoutPrintPath, openCollectionPrint, rememberEnrollmentHero } from "../domain/collection-history.js";
 import "./graduate-pages.css";
@@ -62,15 +62,12 @@ function SchoolWall({ projects, onOpen }) {
 }
 
 export default function EnrollmentCollectionPage({ scope: s }) {
-  const [preview, setPreview] = useState(() => globalThis.history?.state?.enrollmentHero);
-  const mode = enrollmentHeroMode(s.config, preview?.mode);
+  const [preview] = useState(() => globalThis.history?.state?.enrollmentHero);
+  const mode = enrollmentHeroMode(s.config);
+  const initialIndex = preview?.mode === mode ? preview.index : undefined;
   const rail = useRef(null);
   const modalOpen = !!s.panel;
 
-  function changeMode(value) {
-    if (value === mode) return;
-    setPreview({ ...rememberEnrollmentHero(value), afterSwitch: true });
-  }
   function rememberPosition() {
     rememberEnrollmentHero(mode, rail.current?.index ?? 0);
   }
@@ -78,16 +75,14 @@ export default function EnrollmentCollectionPage({ scope: s }) {
   return (
     <section className="university-page university-page--landing collection-category-canvas enrollment-landing" inert={modalOpen}
       aria-label="新生入学采集">
-      <CollectionHeader title="新生入学采集" compact onBack={() => s.back()} support={s} />
+      <CollectionHeader title="新生入学采集" compact iconOnlySupport onBack={() => s.back()} support={s} />
       <div className="university-stage enrollment-stage" ref={node => { s.$refs.collectionCategoryList = node; }}>
-        <CollectionHeroModes value={mode} onChange={changeMode} />
         {mode === "flow"
           ? <GraduateHeroRail mode="flow" items={ENROLLMENT_FLOW_STEPS} controls={rail} paused={modalOpen}
-              initialIndex={preview?.index} afterSwitch={preview?.afterSwitch} />
+              initialIndex={initialIndex} />
           : <SchoolWall projects={s.projects} onOpen={id => { rememberPosition(); s.openProject(id); }} />}
-        <section className="university-intake" aria-labelledby="enrollment-intake-title">
-          <h2 id="enrollment-intake-title">查找你的录取院校</h2>
-          <p>核验身份证号或学号，在线完成入学照采集</p>
+        <section className="university-intake university-intake--compact" aria-label="查找你的录取院校">
+          <p>核验证件号或学号，在线完成入学照采集</p>
           <button type="button" className="primary-button university-scan-button"
             ref={node => { s.$refs.projectSearchEntry = node; }} onClick={() => { rememberPosition(); s.enterProjectSearch(); }}>
             <CollectionIcon name="search" />查找录取院校

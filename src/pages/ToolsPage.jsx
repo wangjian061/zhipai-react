@@ -300,6 +300,7 @@ export default function ToolsPage({ scope, args = [] }) {
                   repair={s.action === "repair"}
                   onReasons={() => s.openPanel("portrait")}
                   onRetry={() => s.validatePortraitPhoto()}
+                  onReplace={() => s.pick()}
                 />
               )}
               <View

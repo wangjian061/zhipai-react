@@ -537,21 +537,25 @@ test("the enrollment landing defaults to six display-only steps with independent
     assert.equal(enrollmentHeroMode({ enrollmentHeroMode: "schools" }, "flow"), "flow");
     assert.equal(enrollmentHeroMode({ enrollmentHeroMode: "unknown" }), "flow");
     const html = render(s);
-    assert.match(html, /role="radiogroup" aria-label="原型配置切换 · 正式版由后台配置"/);
-    assert.match(html, /class="university-hero-mode-note" aria-hidden="true">原型切换</);
-    assert.match(html, /type="radio"[^>]*checked=""[^>]*value="flow"/);
-    assert.doesNotMatch(html, /enrollment-wall|学信网/);
-    const rail = html.match(/<section class="university-rail"[^>]*>(.*?)<\/section>/s)[1];
-    assert.equal((rail.match(/<article /g) || []).length, 18);
-    assert.equal((rail.match(/aria-hidden="true"/g) || []).length, 12);
-    assert.doesNotMatch(rail, /<button|<a |university-school-enter/);
+    assert.doesNotMatch(html, /原型配置切换|原型切换|合作院校|university-rail-heading|university-editorial-head|enrollment-wall|学信网/);
+    assert.match(html, /collection-themed-hero has-back is-compact has-icon-support[\s\S]*<h1>新生入学采集<\/h1>/);
+    assert.match(html, /collection-hero-support is-icon-only" aria-label="客服" aria-haspopup="dialog"/);
+    assert.doesNotMatch(html, /university-rail-dot|<h2 id="enrollment-intake-title"/);
+    assert.match(html, /class="university-flow-label">采集流程<\/span>/);
+    assert.match(html, /class="university-flow-count" aria-live="polite" aria-label="第 1 步，共 6 步"><strong>1<\/strong>\/6</);
+    const stage = html.match(/<section class="university-flow-showcase"[^>]*>(.*?)<\/section>/s)[1];
+    assert.equal((stage.match(/<article /g) || []).length, 6);
+    assert.equal((stage.match(/data-active="true"/g) || []).length, 1);
+    assert.equal((stage.match(/class="university-flow-dot"/g) || []).length, 6);
+    const viewport = stage.match(/<div class="university-flow-viewport">(.*?)<\/div><div class="university-flow-progress"/s)[1];
+    assert.doesNotMatch(viewport, /<button|<a |university-school-enter/);
     assert.deepEqual(ENROLLMENT_FLOW_STEPS.map(step => step.title),
       ["搜索院校", "获取采集学籍", "确认学籍信息", "拍摄照片", "提交审核", "采集成功"]);
     for (const step of ENROLLMENT_FLOW_STEPS) {
-      assert.ok(rail.includes(step.description) && rail.includes(step.alt) && rail.includes(step.image));
-      const webp = readFileSync(new URL("../public" + step.image, import.meta.url));
-      assert.equal(webp.toString("ascii", 8, 16), "WEBPVP8 ");
-      assert.deepEqual([webp.readUInt16LE(26) & 0x3fff, webp.readUInt16LE(28) & 0x3fff], [810, 756]);
+      assert.ok(viewport.includes(step.description) && viewport.includes(step.alt) && viewport.includes(step.image));
+      const png = readFileSync(new URL("../public" + step.image, import.meta.url));
+      assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [1200, 960, 6]);
     }
   } finally { flow.stop(); }
 });

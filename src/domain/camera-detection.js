@@ -1,22 +1,73 @@
 // Prototype policy adapter. Replace configuration and observations with backend responses later.
+export const CAMERA_DETECTION_WARNING_HINT = "照片效果可能不好，建议更换";
+
+const VALID_CHECK_IDS = new Set([
+  "face_detected",
+  "single_person",
+  "face_in_frame",
+  "background_clean",
+]);
+
+const CHECK_COPY = Object.freeze({
+  face_detected: Object.freeze({
+    label: "清晰正面人脸",
+    checkingNote: "正在确认照片中是否包含清晰正面人脸",
+    failNote: "未检测到清晰正面人脸，请更换正面照片后重试",
+  }),
+  single_person: Object.freeze({
+    label: "画面仅有一人",
+    checkingNote: "正在确认画面中是否仅有一位拍摄对象",
+    failNote: "画面中包含多人，请使用单人照片后重试",
+  }),
+  face_in_frame: Object.freeze({
+    label: "人脸完整入框",
+    checkingNote: "正在确认头肩与五官是否完整处于画面内",
+    failNote: "人脸未完整处于照片范围内，请重新调整构图",
+  }),
+  background_clean: Object.freeze({
+    label: "背景干净简洁",
+    checkingNote: "正在检查背景环境是否简洁",
+    failNote: "背景过于杂乱，请更换简洁背景照片后重试",
+    warnNote: CAMERA_DETECTION_WARNING_HINT,
+  }),
+});
+
 export const CAMERA_DETECTION_SCENARIOS = Object.freeze([
-  Object.freeze({ id: "pass", label: "检测通过" }),
-  Object.freeze({ id: "no_person", label: "无人像" }),
-  Object.freeze({ id: "multiple", label: "多人照片" }),
-  Object.freeze({ id: "animal", label: "动物照片" }),
+  Object.freeze({ id: "pass", label: "全部通过" }),
+  Object.freeze({ id: "background_cluttered", label: "仅背景较杂乱（可继续）" }),
+  Object.freeze({ id: "no_face", label: "第 1 项未通过 · 未检测到人脸" }),
+  Object.freeze({ id: "multiple", label: "第 2 项未通过 · 画面包含多人" }),
+  Object.freeze({ id: "face_out_of_frame", label: "第 3 项未通过 · 人脸未完整入框" }),
   Object.freeze({ id: "error", label: "检测异常" }),
 ]);
 
 export const CAMERA_DETECTION_CONFIG = Object.freeze({
-  version: "prototype-1",
+  version: "prototype-3",
   checks: Object.freeze([
-    Object.freeze({ id: "person", label: "照片中有人像", enabled: true }),
     Object.freeze({
-      id: "single_person",
-      label: "仅包含一个人",
+      id: "face_detected",
+      label: CHECK_COPY.face_detected.label,
+      severity: "block",
       enabled: true,
     }),
-    Object.freeze({ id: "no_animal", label: "照片中不含动物", enabled: true }),
+    Object.freeze({
+      id: "single_person",
+      label: CHECK_COPY.single_person.label,
+      severity: "block",
+      enabled: true,
+    }),
+    Object.freeze({
+      id: "face_in_frame",
+      label: CHECK_COPY.face_in_frame.label,
+      severity: "block",
+      enabled: true,
+    }),
+    Object.freeze({
+      id: "background_clean",
+      label: CHECK_COPY.background_clean.label,
+      severity: "warn",
+      enabled: true,
+    }),
   ]),
 });
 
@@ -26,12 +77,21 @@ export function cameraDetectionItems(config) {
   if (
     !items.length ||
     new Set(items.map((item) => item.id)).size !== items.length ||
-    items.some(
-      (item) => !["person", "single_person", "no_animal"].includes(item.id),
-    )
+    items.some((item) => !VALID_CHECK_IDS.has(item.id))
   )
     return null;
-  return items.map(({ id, label }) => ({ id, label: label || id }));
+  return items.map(({ id, label, severity }) => {
+    const defaults = CHECK_COPY[id] || {};
+    return {
+      id,
+      label: label || defaults.label || id,
+      severity:
+        severity === "warn" || (!severity && id === "background_clean")
+          ? "warn"
+          : "block",
+      checkingNote: defaults.checkingNote || "正在检测当前项目",
+    };
+  });
 }
 
 export function cameraDetectionSignature(config) {
@@ -40,7 +100,7 @@ export function cameraDetectionSignature(config) {
     ? config.version +
         ":" +
         items
-          .map((item) => item.id)
+          .map((item) => `${item.id}:${item.severity}`)
           .sort()
           .join(",")
     : null;
@@ -54,27 +114,92 @@ export function evaluateCameraDetection(config, scenario = "pass") {
   )
     return {
       status: "error",
+      activeIndex: 0,
       checks: [],
-      reasons: ["照片检测暂不可用，请稍后重新检测。"],
+      reasons: ["本地照片检测暂不可用，请重新检测。"],
     };
   if (scenario === "error")
     return {
       status: "error",
+      activeIndex: 0,
       checks: items.map((item) => ({ ...item, status: "unknown" })),
-      reasons: ["检测服务暂时不可用，请检查网络后重试。"],
+      reasons: ["本地检测出现异常，请重新检测。"],
     };
-  const checks = items.map((item) => ({
-    ...item,
-    status:
-      (item.id === "person" && ["animal", "no_person"].includes(scenario)) ||
-      (item.id === "single_person" &&
-        ["animal", "no_person", "multiple"].includes(scenario)) ||
-      (item.id === "no_animal" && scenario === "animal")
-        ? "failed"
-        : "passed",
-  }));
-  const failed = checks.some((item) => item.status === "failed");
-  return { status: failed ? "failed" : "passed", checks, reasons: [] };
+
+  const checks = [];
+  let stoppedIndex = items.length - 1;
+  let overallStatus = "passed";
+  let halted = false;
+
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
+    const defaults = CHECK_COPY[item.id] || {};
+    if (halted) {
+      checks.push({ ...item, status: "skipped" });
+      continue;
+    }
+    if (item.id === "face_detected" && scenario === "no_face") {
+      checks.push({
+        ...item,
+        status: "failed",
+        note: defaults.failNote,
+      });
+      overallStatus = "failed";
+      stoppedIndex = index;
+      halted = true;
+      continue;
+    }
+    if (item.id === "single_person" && scenario === "multiple") {
+      checks.push({
+        ...item,
+        status: "failed",
+        note: defaults.failNote,
+      });
+      overallStatus = "failed";
+      stoppedIndex = index;
+      halted = true;
+      continue;
+    }
+    if (item.id === "face_in_frame" && scenario === "face_out_of_frame") {
+      checks.push({
+        ...item,
+        status: "failed",
+        note: defaults.failNote,
+      });
+      overallStatus = "failed";
+      stoppedIndex = index;
+      halted = true;
+      continue;
+    }
+    if (item.id === "background_clean" && scenario === "background_cluttered") {
+      if (item.severity === "block") {
+        checks.push({
+          ...item,
+          status: "failed",
+          note: defaults.failNote,
+        });
+        overallStatus = "failed";
+      } else {
+        checks.push({
+          ...item,
+          status: "warning",
+          note: defaults.warnNote || CAMERA_DETECTION_WARNING_HINT,
+        });
+        overallStatus = "warning";
+      }
+      stoppedIndex = index;
+      halted = true;
+      continue;
+    }
+    checks.push({ ...item, status: "passed" });
+  }
+
+  return {
+    status: overallStatus,
+    activeIndex: stoppedIndex,
+    checks,
+    reasons: [],
+  };
 }
 
 export function cameraReturnPath(

@@ -36,7 +36,7 @@ export const GRADUATE_FLOW_STEPS = [
   ["提交等待审核", "确认照片无误后一键提交，等待审核", "学生在手机上核对蓝底照片，准备点「确认提交审核」"],
   ["上网完成", "照片已成功上传至学信网，可在采集记录查看", "采集记录的已完成页签中，一条院校名称已脱敏的记录显示绿色「上网完成」"],
 ].map(([title, description, alt], index) => ({
-  id: index + 1, title, description, alt, image: `/assets/graduate-flow-step-${index + 1}.webp`,
+  id: index + 1, title, description, alt, image: `/assets/graduate-flow-step-${index + 1}.png`,
 }));
 
 export const ENROLLMENT_FLOW_STEPS = [
@@ -47,7 +47,7 @@ export const ENROLLMENT_FLOW_STEPS = [
   ["提交审核", "确认成片无误后一键提交，等待审核", "提交审核抽屉中展示蓝底证件照、采集信息和确认提交审核按钮"],
   ["采集成功", "审核通过即完成采集，可在采集记录随时查看进度", "采集记录的已完成页签里，新生照片旁的绿色状态显示采集完成"],
 ].map(([title, description, alt], index) => ({
-  id: index + 1, title, description, alt, image: `/assets/enrollment-flow-step-${index + 1}.webp`,
+  id: index + 1, title, description, alt, image: `/assets/enrollment-flow-step-${index + 1}.png`,
 }));
 
 function resolveHeroMode(configured, preview) {

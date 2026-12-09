@@ -6,6 +6,7 @@ import { FAMILY_PORTRAIT_DEMO_MESSAGE } from "../domain/album-portrait.js";
 import { specificationDimensions } from "../domain/photo-specifications.js";
 import CameraConfirmationSettings from "./CameraConfirmationSettings.jsx";
 import CameraResultVersions from "./CameraResultVersions.jsx";
+import { CheckItemIcon, resolveActiveIndex } from "./CameraTaskSheet.jsx";
 import ToolNavigation from "./ToolNavigation.jsx";
 import "../styles/camera-dual-results.css";
 import "../styles/camera-workflow.css";
@@ -49,11 +50,45 @@ export function CameraConfirmationPage({ scope: s }) {
     ? Number((s.spec.width / s.spec.height).toFixed(4))
     : null;
   const dimText = sized ? specificationDimensions(s.spec) : "";
-  const inlineChecking =
+  const inlinePhotoCheck =
     !!s.inlineConfirmationProgress && s.panel === "photoCheck";
+  const inlineChecking =
+    inlinePhotoCheck && s.detection?.status === "checking";
   const inlineMaking = !!s.inlineConfirmationProgress && s.panel === "making";
   const inProgress = inlineChecking || inlineMaking;
-  const checkPassed = inlineChecking && s.detection?.status === "passed";
+  const checkPassed = inlinePhotoCheck && s.detection?.status === "passed";
+  const checkWarning = inlinePhotoCheck && s.detection?.status === "warning";
+  const checkFailed = inlinePhotoCheck && s.detection?.status === "failed";
+  const checkError = inlinePhotoCheck && s.detection?.status === "error";
+  const checks = s.detection?.checks || [];
+  const activeIndex = resolveActiveIndex(s.detection);
+  const activeCheck = checks[activeIndex] || null;
+  const activeStatus = checkError
+    ? "unknown"
+    : activeCheck?.status ||
+      (checkPassed ? "passed" : inlineChecking ? "checking" : "failed");
+  const checkStatusText =
+    activeStatus === "passed"
+      ? "通过"
+      : activeStatus === "failed"
+        ? "未通过"
+        : activeStatus === "warning"
+          ? "背景较杂乱"
+          : activeStatus === "checking"
+            ? "检测中"
+            : "未完成";
+  const replaceLabel = s.confirmationReplaceLabel || "重新选择";
+  const checkNote = checkError
+    ? s.detection?.reasons?.[0] || "本地检测出现异常，请重新检测。"
+    : checkPassed
+      ? "全部检测已通过，即将开始制作"
+      : activeStatus === "passed"
+        ? "已通过，继续检测下一项"
+        : checkWarning
+          ? activeCheck?.note || "照片效果可能不好，建议更换"
+          : checkFailed
+            ? activeCheck?.note || "当前照片不符合制作要求，请更换照片后重试"
+            : activeCheck?.checkingNote || "正在检测当前项目";
   const activeColor = s.confirmationBackgroundState?.colors?.find(
     (item) => item.value === s.confirmationBackgroundState?.background,
   );
@@ -90,7 +125,7 @@ export function CameraConfirmationPage({ scope: s }) {
           type="button"
           className="camera-hud-back"
           aria-label={backLabel}
-          disabled={s.busy}
+          disabled={s.busy || checkPassed}
           onClick={() => s.back()}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -148,18 +183,13 @@ export function CameraConfirmationPage({ scope: s }) {
               {inlineMaking && <span className="camera-confirm-make-sheen" />}
             </div>
           )}
-          {inProgress ? (
+          {inlineMaking ? (
             <span className="camera-confirm-phase-pill" aria-hidden="true">
-              <i className={checkPassed ? "is-passed" : undefined} />
-              <span>
-                {inlineMaking
-                  ? "智能抠图与精修中"
-                  : checkPassed
-                    ? "检测通过"
-                    : "照片检测中"}
-              </span>
+              <i />
+              <span>智能抠图与精修中</span>
             </span>
           ) : (
+            !inlinePhotoCheck &&
             sized && (
               <span className="capture-frame-badge" aria-hidden="true">
                 <strong data-i18n-dynamic="true">{s.spec.name}</strong>
@@ -170,54 +200,111 @@ export function CameraConfirmationPage({ scope: s }) {
         </figure>
       </div>
       <div className="camera-confirm-dock">
-        {inlineChecking ? (
-          <section
-            className="camera-confirm-progress-card"
-            data-phase="checking"
-            role="status"
+        {inlinePhotoCheck ? (
+          <View
+            as="section"
+            scope={s}
+            refName="cameraTaskDialog"
+            className="camera-inline-check-panel"
+            data-phase={s.detection?.status || "checking"}
+            role={inlineChecking || checkPassed ? "status" : "region"}
             aria-live="polite"
+            aria-label="照片检测"
+            tabIndex={-1}
           >
-            <div className="camera-confirm-progress-head">
-              <span className="camera-confirm-progress-title">
-                <i
-                  className={
-                    checkPassed
-                      ? "camera-confirm-dot is-passed"
-                      : "camera-confirm-dot"
-                  }
-                  aria-hidden="true"
-                />
-                <strong>
-                  {checkPassed ? "检测通过，正在开始制作" : "正在检测照片…"}
-                </strong>
-              </span>
-              {!checkPassed && (
-                <button
-                  type="button"
-                  className="camera-confirm-cancel-pill"
-                  onClick={() => s.closeTaskSheet()}
-                >
-                  取消检测
-                </button>
-              )}
-            </div>
-            {!!s.detection?.checks?.length && (
-              <ul className="camera-confirm-check-pills" aria-label="照片检测项">
-                {s.detection.checks.map((item) => (
-                  <li key={item.id} data-status={item.status}>
-                    <span data-i18n-dynamic="true">{item.label}</span>
-                    <em>
-                      {item.status === "passed"
-                        ? "符合要求"
-                        : item.status === "failed"
-                          ? "未通过"
-                          : "检测中"}
-                    </em>
-                  </li>
+            {!!checks.length && (
+              <ol className="camera-inline-step-track" aria-label="照片检测进度">
+                {checks.map((item, idx) => (
+                  <li
+                    key={item.id}
+                    data-status={item.status}
+                    data-active={idx === activeIndex ? "true" : undefined}
+                  />
                 ))}
-              </ul>
+              </ol>
             )}
-          </section>
+            <div
+              key={activeCheck?.id || s.detection?.status}
+              className="camera-inline-focus-card"
+              data-status={activeStatus}
+            >
+              <span
+                className="camera-inline-focus-icon"
+                data-status={activeStatus}
+                aria-hidden="true"
+              >
+                <CheckItemIcon id={activeCheck?.id || "face_detected"} />
+              </span>
+              <div className="camera-inline-focus-main">
+                <div className="camera-inline-focus-head">
+                  <strong data-i18n-dynamic={checkError ? undefined : "true"}>
+                    {checkError
+                      ? "本地照片检测"
+                      : activeCheck?.label || "照片检测"}
+                  </strong>
+                  <span
+                    className="camera-inline-focus-status"
+                    data-status={activeStatus}
+                  >
+                    {checkStatusText}
+                  </span>
+                </div>
+                <p
+                  className="camera-inline-focus-note"
+                  data-i18n-dynamic={checkError ? "true" : undefined}
+                >
+                  {checkNote}
+                </p>
+              </div>
+            </div>
+            {!inlineChecking && !checkPassed && (
+              <footer className="camera-stage-actions camera-confirm-actions camera-inline-check-actions">
+                {checkWarning ? (
+                  <>
+                    <button
+                      type="button"
+                      className="camera-outline-button"
+                      onClick={() => s.continueAfterDetectionWarning()}
+                    >
+                      仍继续制作
+                    </button>
+                    <button
+                      type="button"
+                      className="primary-button"
+                      onClick={() => s.replacePhotoFromDetection()}
+                    >
+                      {replaceLabel}
+                    </button>
+                  </>
+                ) : checkError ? (
+                  <>
+                    <button
+                      type="button"
+                      className="camera-outline-button"
+                      onClick={() => s.closeTaskSheet()}
+                    >
+                      返回
+                    </button>
+                    <button
+                      type="button"
+                      className="primary-button"
+                      onClick={() => s.processDraft()}
+                    >
+                      重新检测
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="primary-button camera-inline-full-action"
+                    onClick={() => s.replacePhotoFromDetection()}
+                  >
+                    {replaceLabel}
+                  </button>
+                )}
+              </footer>
+            )}
+          </View>
         ) : inlineMaking ? (
           <section
             className="camera-confirm-progress-card is-making"
