@@ -217,6 +217,19 @@ test("ordinary camera capture keeps the native framing and the shutter date with
   assert.deepEqual([capture.width,capture.height],[640,480]);
   assert.equal(capture.captureDate,captureDayAt(capture.createdAt));
   assert.equal(capture.addedAt,undefined);
+
+  let cropArgs=null;
+  const cropCanvas={
+    getContext:()=>({drawImage:(...args)=>{cropArgs=args;}}),
+    toBlob:cb=>cb(new Blob(["cropped"],{type:"image/jpeg"})),
+  };
+  globalThis.document={createElement:()=>cropCanvas};
+  const cropped=await captureCameraPhoto(
+    {videoWidth:1280,videoHeight:720},
+    {viewport:{x:440,y:10,width:360,height:504},mirrored:true},
+  );
+  assert.deepEqual([cropped.width,cropped.height],[360,504]);
+  assert.deepEqual(cropArgs.slice(1),[480,10,360,504,0,0,360,504]);
 });
 
 test("documents have one name and support atomic append, replacement and deletion", async () => {

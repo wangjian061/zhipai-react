@@ -147,11 +147,9 @@ export function specificationBackgroundState(
     backgroundId: selected?.id || null,
     message: !colors.length
       ? "当前规格的背景颜色暂不可用，请选择其他规格或稍后再试。"
-      : colors.length === 1
-        ? `该规格仅支持${colors[0].name}背景，已自动选定。`
-        : !selected
-          ? "请为当前规格选择背景颜色。"
-          : "",
+      : !selected
+        ? "请为当前规格选择背景颜色。"
+        : "",
   };
 }
 

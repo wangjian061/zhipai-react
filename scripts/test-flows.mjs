@@ -141,6 +141,17 @@ const adaptedFs = {
           .map((n) => (n.type === "ExportNamedDeclaration" ? n.declaration : n))
           .filter(Boolean);
         code = generate(catalog).code + "\n" + code;
+        const shooting = parse(
+          fs.readFileSync(
+            path.join(root, "src/domain/collection-shooting.js"),
+            "utf8",
+          ),
+          { sourceType: "module" },
+        );
+        shooting.program.body = shooting.program.body
+          .map((n) => (n.type === "ExportNamedDeclaration" ? n.declaration : n))
+          .filter(Boolean);
+        code = generate(shooting).code + "\n" + code;
         const policy = parse(
           fs.readFileSync(
             path.join(root, "src/domain/camera-detection.js"),

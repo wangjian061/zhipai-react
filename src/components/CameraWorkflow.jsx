@@ -3,13 +3,17 @@ import ConfirmationDialog from "./ConfirmationDialog.jsx";
 import { PaymentRecovery } from "./PaymentHandoff.jsx";
 import { View } from "../runtime/components.jsx";
 import { FAMILY_PORTRAIT_DEMO_MESSAGE } from "../domain/album-portrait.js";
-import { specificationDimensions } from "../domain/photo-specifications.js";
-import CameraConfirmationSettings from "./CameraConfirmationSettings.jsx";
 import CameraResultVersions from "./CameraResultVersions.jsx";
 import { CheckItemIcon, resolveActiveIndex } from "./CameraTaskSheet.jsx";
 import ToolNavigation from "./ToolNavigation.jsx";
 import "../styles/camera-dual-results.css";
 import "../styles/camera-workflow.css";
+
+function shortBackgroundLabel(name) {
+  if (!name) return "选底色";
+  if (name.endsWith("色")) return name.slice(0, -1) + "底";
+  return name;
+}
 
 function Header({ scope: s }) {
   const isResult = s.step === "editor";
@@ -49,7 +53,6 @@ export function CameraConfirmationPage({ scope: s }) {
   const ratio = sized
     ? Number((s.spec.width / s.spec.height).toFixed(4))
     : null;
-  const dimText = sized ? specificationDimensions(s.spec) : "";
   const inlinePhotoCheck =
     !!s.inlineConfirmationProgress && s.panel === "photoCheck";
   const inlineChecking =
@@ -102,289 +105,340 @@ export function CameraConfirmationPage({ scope: s }) {
     ...(ratio ? { "--frame-ratio": String(ratio) } : {}),
     ...(makeAura ? { "--make-aura": makeAura } : {}),
   };
+  const showFooter =
+    !inlineMaking && (!inlinePhotoCheck || (!inlineChecking && !checkPassed));
   return (
     <div
-      className="camera-confirm camera-confirm--immersive"
+      className="camera-confirm camera-confirm--task"
       data-configurable={configurable}
       data-progress={
         inlineChecking ? "checking" : inlineMaking ? "making" : undefined
       }
       aria-busy={s.processing || s.checking || (s.familyCamera && s.selectionSaving)}
     >
-      <View
-        as="h1"
-        scope={s}
-        refName="cameraConfirmTitle"
-        className="sr-only"
-        tabIndex={-1}
-      >
-        {title}
-      </View>
-      <header className="camera-hud-top">
-        <button
-          type="button"
-          className="camera-hud-back"
-          aria-label={backLabel}
-          disabled={s.busy || checkPassed}
-          onClick={() => s.back()}
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <use href="#i-chevron-left" />
-          </svg>
-        </button>
-        {configurable ? (
-          <button
-            type="button"
-            className="camera-spec-capsule"
-            disabled={!s.canConfigureConfirmation}
-            aria-label="切换照片规格，更多规格"
-            onClick={() => s.openPanel("spec")}
-          >
-            <span data-i18n-dynamic="true">{s.confirmationSizeLabel}</span>
-            <svg
-              className="camera-spec-caret"
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-            >
-              <path d="M4.5 6.25 8 9.75l3.5-3.5" />
-            </svg>
-          </button>
-        ) : (
-          <span className="camera-hud-title-pill">{title}</span>
-        )}
-        <span className="camera-hud-spacer" aria-hidden="true" />
-      </header>
-      <div className="camera-confirm-stage" data-sized={sized || undefined}>
-        <figure
-          className="capture-confirm-photo"
-          data-sized={sized || undefined}
-          data-spec-id={sized ? s.spec.id : undefined}
-          data-progress={
-            inlineChecking ? "checking" : inlineMaking ? "making" : undefined
-          }
-          style={Object.keys(frameStyle).length ? frameStyle : undefined}
-          aria-label="照片预览区域"
-        >
-          <img
-            src={s.sourceURL || undefined}
-            alt={s.familyCamera ? "本次选择的照片" : "待制作的原照片"}
-          />
-          {sized && (
-            <>
-              <span className="capture-frame-corner is-tl" aria-hidden="true" />
-              <span className="capture-frame-corner is-tr" aria-hidden="true" />
-              <span className="capture-frame-corner is-bl" aria-hidden="true" />
-              <span className="capture-frame-corner is-br" aria-hidden="true" />
-            </>
-          )}
-          {inProgress && (
-            <div className="camera-confirm-fx-clip" aria-hidden="true">
-              {inlineChecking && <span className="camera-confirm-scan-beam" />}
-              {inlineMaking && <span className="camera-confirm-make-sheen" />}
-            </div>
-          )}
-          {inlineMaking ? (
-            <span className="camera-confirm-phase-pill" aria-hidden="true">
-              <i />
-              <span>智能抠图与精修中</span>
-            </span>
-          ) : (
-            !inlinePhotoCheck &&
-            sized && (
-              <span className="capture-frame-badge" aria-hidden="true">
-                <strong data-i18n-dynamic="true">{s.spec.name}</strong>
-                <span>{dimText}</span>
-              </span>
-            )
-          )}
-        </figure>
-      </div>
-      <div className="camera-confirm-dock">
-        {inlinePhotoCheck ? (
+      <ToolNavigation
+        title={title}
+        appearance="task"
+        backLabel={backLabel}
+        disabled={s.busy || checkPassed}
+        onBack={() => s.back()}
+        renderTitle={(props) => (
           <View
-            as="section"
+            {...props}
+            as="h1"
             scope={s}
-            refName="cameraTaskDialog"
-            className="camera-inline-check-panel"
-            data-phase={s.detection?.status || "checking"}
-            role={inlineChecking || checkPassed ? "status" : "region"}
-            aria-live="polite"
-            aria-label="照片检测"
+            refName="cameraConfirmTitle"
             tabIndex={-1}
           >
-            {!!checks.length && (
-              <ol className="camera-inline-step-track" aria-label="照片检测进度">
-                {checks.map((item, idx) => (
-                  <li
-                    key={item.id}
-                    data-status={item.status}
-                    data-active={idx === activeIndex ? "true" : undefined}
-                  />
-                ))}
-              </ol>
-            )}
-            <div
-              key={activeCheck?.id || s.detection?.status}
-              className="camera-inline-focus-card"
-              data-status={activeStatus}
-            >
-              <span
-                className="camera-inline-focus-icon"
-                data-status={activeStatus}
-                aria-hidden="true"
-              >
-                <CheckItemIcon id={activeCheck?.id || "face_detected"} />
-              </span>
-              <div className="camera-inline-focus-main">
-                <div className="camera-inline-focus-head">
-                  <strong data-i18n-dynamic={checkError ? undefined : "true"}>
-                    {checkError
-                      ? "本地照片检测"
-                      : activeCheck?.label || "照片检测"}
-                  </strong>
-                  <span
-                    className="camera-inline-focus-status"
-                    data-status={activeStatus}
-                  >
-                    {checkStatusText}
-                  </span>
-                </div>
-                <p className="camera-inline-focus-note">
-                  {checkNote}
-                </p>
+            {title}
+          </View>
+        )}
+      />
+      <div className="camera-confirm-body">
+        <div className="camera-confirm-stage" data-sized={sized || undefined}>
+          <figure
+            className="capture-confirm-photo"
+            data-sized={sized || undefined}
+            data-spec-id={sized ? s.spec.id : undefined}
+            data-progress={
+              inlineChecking ? "checking" : inlineMaking ? "making" : undefined
+            }
+            style={Object.keys(frameStyle).length ? frameStyle : undefined}
+            aria-label="照片预览区域"
+          >
+            <img
+              src={s.sourceURL || undefined}
+              alt={s.familyCamera ? "本次选择的照片" : "待制作的原照片"}
+            />
+            {inProgress && (
+              <div className="camera-confirm-fx-clip" aria-hidden="true">
+                {inlineChecking && <span className="camera-confirm-scan-beam" />}
+                {inlineMaking && <span className="camera-confirm-make-sheen" />}
               </div>
+            )}
+          </figure>
+          {!inlinePhotoCheck && !inlineMaking && (
+            <>
+              {!s.familyCamera &&
+                !s.collectionCapture &&
+                !s.canStartCreation &&
+                s.confirmationBackgroundState?.message && (
+                  <p className="camera-confirm-stage-notice is-warning" role="status">
+                    {s.confirmationBackgroundState.message}
+                  </p>
+                )}
+              {!s.familyCamera &&
+                s.confirmationFromCamera &&
+                s.draft?.realtimeBackgroundWarning && (
+                  <p className="camera-confirm-stage-notice is-warning" role="status">
+                    背景较杂乱，照片效果可能不好，可直接制作或重拍
+                  </p>
+                )}
+              {s.error && !s.workflowModal && !s.taskSheet && (
+                <p className="camera-confirm-stage-notice is-error" role="alert">
+                  {s.error}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      <div
+        className="camera-confirm-lower"
+        data-mode={
+          inlinePhotoCheck ? "checking" : inlineMaking ? "making" : "idle"
+        }
+      >
+        {inlinePhotoCheck ? (
+          <>
+            <div className="camera-confirm-panel is-checking">
+              <View
+                as="section"
+                scope={s}
+                refName="cameraTaskDialog"
+                className="camera-inline-check-panel"
+                data-phase={s.detection?.status || "checking"}
+                role={inlineChecking || checkPassed ? "status" : "region"}
+                aria-live="polite"
+                aria-label="照片检测"
+                tabIndex={-1}
+              >
+                {!!checks.length && (
+                  <ol className="camera-inline-step-track" aria-label="照片检测进度">
+                    {checks.map((item, idx) => (
+                      <li
+                        key={item.id}
+                        data-status={item.status}
+                        data-active={idx === activeIndex ? "true" : undefined}
+                      />
+                    ))}
+                  </ol>
+                )}
+                <div
+                  key={activeCheck?.id || s.detection?.status}
+                  className="camera-inline-focus-card"
+                  data-status={activeStatus}
+                >
+                  <span
+                    className="camera-inline-focus-icon"
+                    data-status={activeStatus}
+                    aria-hidden="true"
+                  >
+                    <CheckItemIcon id={activeCheck?.id || "face_detected"} />
+                  </span>
+                  <div className="camera-inline-focus-main">
+                    <div className="camera-inline-focus-head">
+                      <strong data-i18n-dynamic={checkError ? undefined : "true"}>
+                        {checkError
+                          ? "本地照片检测"
+                          : activeCheck?.label || "照片检测"}
+                      </strong>
+                      <span
+                        className="camera-inline-focus-status"
+                        data-status={activeStatus}
+                      >
+                        {checkStatusText}
+                      </span>
+                    </div>
+                    <p className="camera-inline-focus-note">{checkNote}</p>
+                  </div>
+                </div>
+              </View>
             </div>
-            {!inlineChecking && !checkPassed && (
-              <footer className="camera-stage-actions camera-confirm-actions camera-inline-check-actions">
-                {checkWarning ? (
-                  <>
+            <div
+              className="camera-confirm-dock is-checking"
+              data-empty={!showFooter || undefined}
+              aria-hidden={!showFooter || undefined}
+            >
+              {showFooter ? (
+                <footer className="camera-stage-actions camera-confirm-actions camera-inline-check-actions">
+                  {checkWarning ? (
+                    <>
+                      <button
+                        type="button"
+                        className="camera-outline-button"
+                        onClick={() => s.continueAfterDetectionWarning()}
+                      >
+                        仍继续制作
+                      </button>
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => s.replacePhotoFromDetection()}
+                      >
+                        {replaceLabel}
+                      </button>
+                    </>
+                  ) : checkError ? (
+                    <>
+                      <button
+                        type="button"
+                        className="camera-outline-button"
+                        onClick={() => s.closeTaskSheet()}
+                      >
+                        返回
+                      </button>
+                      <button
+                        type="button"
+                        className="primary-button"
+                        onClick={() => s.processDraft()}
+                      >
+                        重新检测
+                      </button>
+                    </>
+                  ) : (
                     <button
                       type="button"
-                      className="camera-outline-button"
-                      onClick={() => s.continueAfterDetectionWarning()}
-                    >
-                      仍继续制作
-                    </button>
-                    <button
-                      type="button"
-                      className="primary-button"
+                      className="primary-button camera-inline-full-action"
                       onClick={() => s.replacePhotoFromDetection()}
                     >
                       {replaceLabel}
                     </button>
-                  </>
-                ) : checkError ? (
-                  <>
-                    <button
-                      type="button"
-                      className="camera-outline-button"
-                      onClick={() => s.closeTaskSheet()}
-                    >
-                      返回
-                    </button>
-                    <button
-                      type="button"
-                      className="primary-button"
-                      onClick={() => s.processDraft()}
-                    >
-                      重新检测
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    className="primary-button camera-inline-full-action"
-                    onClick={() => s.replacePhotoFromDetection()}
-                  >
-                    {replaceLabel}
-                  </button>
-                )}
-              </footer>
-            )}
-          </View>
+                  )}
+                </footer>
+              ) : (
+                <div className="camera-confirm-dock-spacer" aria-hidden="true" />
+              )}
+            </div>
+          </>
         ) : inlineMaking ? (
-          <section
-            className="camera-confirm-progress-card is-making"
-            data-phase="making"
-            role="status"
-            aria-live="polite"
-          >
-            <div className="camera-confirm-progress-head">
-              <span className="camera-confirm-progress-title">
-                <span className="camera-confirm-spinner" aria-hidden="true" />
-                <strong>正在制作证件照</strong>
-              </span>
-              <span className="camera-confirm-target-tag">
-                <span data-i18n-dynamic="true">{s.spec?.name}</span>
-                {activeColor?.name && (
-                  <>
-                    {" · "}
-                    <span>{activeColor.name}</span>
-                  </>
-                )}
-              </span>
-            </div>
-            <p className="camera-confirm-progress-sub">
-              智能抠图、换底与精修处理中，请稍候…
-            </p>
-            <div className="camera-confirm-progress-track" aria-hidden="true">
-              <span />
-            </div>
-          </section>
+          <div className="camera-confirm-panel is-making">
+            <section
+              className="camera-confirm-progress-card is-making"
+              data-phase="making"
+              role="status"
+              aria-live="polite"
+            >
+              <div className="camera-confirm-progress-head">
+                <span className="camera-confirm-progress-title">
+                  <span className="camera-confirm-spinner" aria-hidden="true" />
+                  <strong>正在制作证件照</strong>
+                </span>
+                <span className="camera-confirm-target-tag">
+                  <span data-i18n-dynamic="true">{s.spec?.name}</span>
+                  {activeColor && (
+                    <>
+                      <span
+                        className="capture-selection-sep"
+                        aria-hidden="true"
+                      />
+                      <i
+                        className={
+                          "capture-selection-swatch" +
+                          (activeColor.value === "transparent"
+                            ? " transparent-frame"
+                            : "")
+                        }
+                        style={
+                          activeColor.value !== "transparent"
+                            ? { backgroundColor: activeColor.value }
+                            : undefined
+                        }
+                        role="img"
+                        aria-label={shortBackgroundLabel(activeColor.name)}
+                      />
+                    </>
+                  )}
+                </span>
+              </div>
+              <p className="camera-confirm-progress-sub">
+                请稍候，完成后将自动展示
+              </p>
+              <div className="camera-confirm-progress-track" aria-hidden="true">
+                <span />
+              </div>
+            </section>
+          </div>
         ) : (
           <>
-            {s.familyCamera ? (
-              <p className="camera-stage-hint" role="status">
-                {FAMILY_PORTRAIT_DEMO_MESSAGE}
-              </p>
-            ) : (
-              <p className="camera-stage-hint">请确认人像清晰、正面无遮挡</p>
-            )}
-            {s.error && !s.workflowModal && !s.taskSheet && (
-              <p className="camera-error" role="alert">
-                {s.error}
-              </p>
-            )}
-            {!s.familyCamera && (
-              <CameraConfirmationSettings
-                colors={s.confirmationBackgroundState.colors}
-                background={s.confirmationBackgroundState.background}
-                backgroundMessage={s.confirmationBackgroundState.message}
-                disabled={!s.canConfigureConfirmation}
-                locked={s.collectionCapture}
-                onBackground={(value) => s.setConfirmationBackground(value)}
-              />
-            )}
-            <footer className="camera-stage-actions camera-confirm-actions">
-              <button
-                type="button"
-                className="camera-outline-button"
-                disabled={s.busy}
-                onClick={() =>
-                  s.familyCamera
-                    ? s.retakeFamilyPhoto()
-                    : s.replaceConfirmationPhoto()
-                }
-              >
-                {s.familyCamera ? "重拍" : s.confirmationReplaceLabel}
-              </button>
-              <button
-                type="button"
-                className="primary-button"
-                disabled={
-                  s.familyCamera ? !s.canSaveFamilyPhoto : !s.canStartCreation
-                }
-                onClick={() =>
-                  s.familyCamera ? s.saveFamilyPhoto() : s.processDraft()
-                }
-              >
-                {s.familyCamera
-                  ? s.selectionSaving
-                    ? "正在保存…"
-                    : "使用这张照片"
-                  : "开始制作"}
-              </button>
-            </footer>
+            <div className="camera-confirm-panel is-idle">
+              {s.familyCamera ? (
+                <p className="camera-stage-hint" role="status">
+                  {FAMILY_PORTRAIT_DEMO_MESSAGE}
+                </p>
+              ) : configurable ? (
+                <button
+                  type="button"
+                  className="camera-spec-capsule capture-selection-bar"
+                  disabled={!s.canConfigureConfirmation}
+                  aria-label="切换照片规格，更多规格"
+                  onClick={() => s.openPanel("spec")}
+                >
+                  <span className="capture-selection-summary">
+                    <span
+                      className="capture-selection-size"
+                      data-i18n-dynamic="true"
+                    >
+                      {s.confirmationSizeLabel}
+                    </span>
+                    <span
+                      className="capture-selection-sep"
+                      aria-hidden="true"
+                    />
+                    <span className="capture-selection-color">
+                      <i
+                        className={
+                          "capture-selection-swatch" +
+                          (activeColor?.value === "transparent"
+                            ? " transparent-frame"
+                            : "")
+                        }
+                        style={
+                          activeColor && activeColor.value !== "transparent"
+                            ? { backgroundColor: activeColor.value }
+                            : undefined
+                        }
+                        aria-hidden="true"
+                      />
+                      <span>{shortBackgroundLabel(activeColor?.name)}</span>
+                    </span>
+                  </span>
+                  <svg
+                    className="capture-selection-chevron"
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                  >
+                    <path d="M6 3.5 10.5 8 6 12.5" />
+                  </svg>
+                </button>
+              ) : (
+                <div className="camera-confirm-locked-bar" role="status">
+                  采集规格由项目统一设置
+                </div>
+              )}
+            </div>
+            <div className="camera-confirm-dock">
+              <footer className="camera-stage-actions camera-confirm-actions">
+                <button
+                  type="button"
+                  className="camera-outline-button"
+                  disabled={s.busy}
+                  onClick={() =>
+                    s.familyCamera
+                      ? s.retakeFamilyPhoto()
+                      : s.replaceConfirmationPhoto()
+                  }
+                >
+                  {s.familyCamera ? "重拍" : s.confirmationReplaceLabel}
+                </button>
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={
+                    s.familyCamera ? !s.canSaveFamilyPhoto : !s.canStartCreation
+                  }
+                  onClick={() =>
+                    s.familyCamera ? s.saveFamilyPhoto() : s.processDraft()
+                  }
+                >
+                  {s.familyCamera
+                    ? s.selectionSaving
+                      ? "正在保存…"
+                      : "使用这张照片"
+                    : "开始制作"}
+                </button>
+              </footer>
+            </div>
           </>
         )}
       </div>

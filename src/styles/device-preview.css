@@ -27,7 +27,7 @@ html,body{background:#292b30}
 .device-volume-up{left:-3px;top:208px;height:49px}
 .device-volume-down{left:-3px;top:274px;height:49px}
 .device-power-key{right:-3px;top:226px;height:82px}
-.phone[data-page="camera"]:is([data-camera-step="capture"],[data-camera-step="confirm"])>.screen{--native-chrome-ink:#fff}
+.phone[data-page="scan"]>.screen{--native-chrome-ink:#111318}
 .device-fit .phone .tabbar{bottom:var(--device-nav-bottom)}
 .device-fit .phone[data-page="home"]{--home-nav-bottom:var(--device-nav-bottom)}
 .device-fit .phone[data-page="album"]{--album-nav-bottom:var(--device-nav-bottom)}

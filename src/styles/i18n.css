@@ -86,7 +86,7 @@
 .phone[data-locale="en-US"] .tool-navigation h1 {
   font-size: 16px;
 }
-.phone[data-locale="en-US"] .camera-spec-capsule {
+.phone[data-locale="en-US"] .camera-hud-top .camera-spec-capsule {
   font-size: 12px;
   max-width: 214px;
 }

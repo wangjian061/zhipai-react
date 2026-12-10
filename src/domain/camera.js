@@ -1,12 +1,19 @@
-import {faceInFrame} from "./collection-shooting.js";
+import {
+  COLLECTION_LIVE_SCENARIOS,
+  evaluateCollectionLiveCheck,
+  evaluateLiveFacesScenario,
+  faceInFrame,
+} from "./collection-shooting.js";
 import { appendFamilyPhotos, archivePath, backInArchive, updateArchive } from "./album-spaces.js";
 import { captureDayAt, photoCaptureDate } from "./photo-date.js";
 import {
   CAMERA_DETECTION_CONFIG,
   CAMERA_DETECTION_SCENARIOS,
+  PERSONAL_LIVE_CHECK_SCENARIOS,
   cameraDetectionItems,
   cameraDetectionSignature,
   evaluateCameraDetection,
+  evaluatePersonalLiveCheck,
   cameraReturnPath,
 } from "./camera-detection.js";
 import { requireOrderAccount, returnToOrderCenter } from "./order-routing.js";
@@ -50,14 +57,38 @@ import {
 } from "./payment-handoff.js";
 // These pages share the file picker but own their own selected photo and navigation.
 const externalPhotoIntents = new Set(["print", "toolStudio", "keepsake"]);
-// Capture a still at the sensor's native ratio. The caller decides where it is saved.
-export async function captureCameraPhoto(video) {
+// Capture a still matching the visible viewfinder crop when provided, or native ratio by default.
+export async function captureCameraPhoto(video, { viewport, mirrored = false } = {}) {
   if (!video?.videoWidth || !video.videoHeight) throw Error("相机尚未就绪。");
   const shutterTime = Date.now();
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  const hasCrop =
+    viewport &&
+    viewport.width > 0 &&
+    viewport.height > 0 &&
+    (viewport.width < vw - 0.5 ||
+      viewport.height < vh - 0.5 ||
+      viewport.x > 0.5 ||
+      viewport.y > 0.5);
   const canvas = document.createElement("canvas");
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext("2d").drawImage(video, 0, 0);
+  const ctx = canvas.getContext("2d");
+  if (hasCrop) {
+    const sw = Math.min(vw, Math.max(1, viewport.width));
+    const sh = Math.min(vh, Math.max(1, viewport.height));
+    const sx = Math.max(
+      0,
+      Math.min(vw - sw, mirrored ? vw - viewport.x - sw : viewport.x),
+    );
+    const sy = Math.max(0, Math.min(vh - sh, viewport.y));
+    canvas.width = Math.max(1, Math.round(sw));
+    canvas.height = Math.max(1, Math.round(sh));
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  } else {
+    canvas.width = vw;
+    canvas.height = vh;
+    ctx.drawImage(video, 0, 0);
+  }
   const blob = await new Promise((resolve, reject) =>
     canvas.toBlob(image => image ? resolve(image) : reject(Error("拍摄未完成，请重试。")), "image/jpeg", 0.95)
   );
@@ -66,6 +97,102 @@ export async function captureCameraPhoto(video) {
     type: blob.type, size: blob.size, blob, origin: "camera",
     createdAt: shutterTime, captureDate: captureDayAt(shutterTime),
   };
+}
+function visibleVideoViewport(video, boxEl) {
+  const vw = video?.videoWidth || 0;
+  const vh = video?.videoHeight || 0;
+  if (!vw || !vh) return { x: 0, y: 0, width: vw, height: vh };
+  const vr = video.getBoundingClientRect?.();
+  if (!vr?.width || !vr?.height) return { x: 0, y: 0, width: vw, height: vh };
+  const scale = Math.max(vr.width / vw, vr.height / vh);
+  const renderedW = vw * scale;
+  const renderedH = vh * scale;
+  const offsetX = vr.left - (renderedW - vr.width) / 2;
+  const offsetY = vr.top - (renderedH - vr.height) / 2;
+  const br = boxEl?.getBoundingClientRect?.();
+  const target = br?.width && br?.height ? br : vr;
+  const x = Math.max(0, (target.left - offsetX) / scale);
+  const y = Math.max(0, (target.top - offsetY) / scale);
+  const width = Math.min(vw - x, target.width / scale);
+  const height = Math.min(vh - y, target.height / scale);
+  return { x, y, width, height };
+}
+function projectFacesToViewport(faces, view) {
+  if (!Array.isArray(faces) || !view.width || !view.height) return [];
+  return faces
+    .map((face) => {
+      const b = face?.boundingBox;
+      if (!b) return null;
+      const x = b.x - view.x;
+      const y = b.y - view.y;
+      if (x + b.width <= 0 || x >= view.width || y + b.height <= 0 || y >= view.height)
+        return null;
+      return {
+        boundingBox: { x, y, width: b.width, height: b.height },
+        tiltDegrees: face.tiltDegrees ?? null,
+      };
+    })
+    .filter(Boolean);
+}
+let liveAnalysisCanvas = null;
+function sampleLiveFrame(video, view) {
+  if (!video?.videoWidth || !video.videoHeight || typeof document === "undefined")
+    return null;
+  if (!liveAnalysisCanvas) {
+    liveAnalysisCanvas = document.createElement("canvas");
+    liveAnalysisCanvas.width = 72;
+    liveAnalysisCanvas.height = 96;
+  }
+  const ctx = liveAnalysisCanvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  try {
+    const sx = view?.x || 0;
+    const sy = view?.y || 0;
+    const sw = view?.width || video.videoWidth;
+    const sh = view?.height || video.videoHeight;
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, 72, 96);
+    return ctx.getImageData(0, 0, 72, 96);
+  } catch (_) {
+    return null;
+  }
+}
+function isVideoBackgroundCluttered(video, view) {
+  const frame = sampleLiveFrame(video, view);
+  if (!frame?.data) return false;
+  const { data, width, height } = frame;
+  const luma = (x, y) => {
+    const i = (y * width + x) * 4;
+    return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  };
+  let diffSum = 0;
+  let count = 0;
+  for (let y = 2; y < height - 2; y += 2) {
+    for (let x = 2; x < width - 2; x += 2) {
+      const inCenterPortrait =
+        x > width * 0.24 && x < width * 0.76 && y > height * 0.14;
+      if (inCenterPortrait) continue;
+      diffSum +=
+        Math.abs(luma(x, y) - luma(x + 2, y)) +
+        Math.abs(luma(x, y) - luma(x, y + 2));
+      count += 2;
+    }
+  }
+  return count > 0 && diffSum / count > 26;
+}
+function isVideoLightingPoor(video, view) {
+  const frame = sampleLiveFrame(video, view);
+  if (!frame?.data) return false;
+  const { data, width, height } = frame;
+  let sum = 0;
+  let count = 0;
+  for (let y = Math.floor(height * 0.2); y < Math.floor(height * 0.68); y += 2) {
+    for (let x = Math.floor(width * 0.28); x < Math.floor(width * 0.72); x += 2) {
+      const i = (y * width + x) * 4;
+      sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      count++;
+    }
+  }
+  return count > 0 && sum / count < 52;
 }
 let liveCameraStream = null;
 let cameraDatabase;
@@ -274,6 +401,9 @@ registerController("cameraStudio", () => ({
   cameraGeneration: 0,
   framingTimer: null,
   framingState: "waiting",
+  liveCheckReady: false,
+  personalLiveScenario: "no_face",
+  collectionLiveScenario: "no_face",
   captureBusy: false,
   sourcePhoto: null,
   sourceURL: "",
@@ -447,6 +577,32 @@ registerController("cameraStudio", () => ({
   get collectionCapture() {
     return this.creationContext?.intent === "collectionCapture";
   },
+  get personalLiveCamera() {
+    return !this.collectionCapture && !this.familyCamera;
+  },
+  get personalLiveCheck() {
+    return evaluatePersonalLiveCheck(
+      this.personalLiveScenario,
+      this.detectionConfig,
+    );
+  },
+  get collectionLiveCheck() {
+    return evaluateCollectionLiveCheck(
+      this.collectionLiveScenario,
+      this.guidedLens || "front",
+    );
+  },
+  get canCaptureShutter() {
+    if (!this.cameraReady || this.busy || this.cameraStarting) return false;
+    if (this.guidedLens === "rear") return this.framingState === "ready";
+    if (this.personalLiveCamera) {
+      return this.liveCheckReady ? this.personalLiveCheck.canCapture : false;
+    }
+    return true;
+  },
+  get requiresPostPhotoCheck() {
+    return !!this.draft && this.draft.source !== "camera";
+  },
   get canConfigureConfirmation() {
     return (
       this.step === "confirm" &&
@@ -484,7 +640,7 @@ registerController("cameraStudio", () => ({
       !this.guidedLens &&
       !this.panel &&
       this.captureGuideStep >= 1 &&
-      this.captureGuideStep <= 3
+      this.captureGuideStep <= 2
     );
   },
   get captureSpec() {
@@ -893,6 +1049,9 @@ registerController("cameraStudio", () => ({
     this.panel = null;
     this.error = "";
     this.cameraError = "";
+    this.liveCheckReady = false;
+    this.personalLiveScenario = "no_face";
+    this.collectionLiveScenario = "no_face";
     this.editingFrom = "camera";
     this.creationContext = null;
     this.captureSpecId = null;
@@ -1579,33 +1738,94 @@ registerController("cameraStudio", () => ({
     const mode=this.creationContext?.captureMode;
     return this.collectionCapture && ["front","rear"].includes(mode) ? mode : null;
   },
-  startFraming(video,generation) {
-    if(!this.guidedLens) return;
-    this.framingState="waiting";
-    let detector;
-    try { detector=new window.FaceDetector({maxDetectedFaces:2}); }
-    catch { this.framingState="demo"; return; }
-    let consecutive=0;
-    const check=async()=>{
-      if(this.cameraGeneration!==generation || !this.cameraReady || this.captureBusy) return;
+  async startFraming(video, generation) {
+    if (!this.guidedLens && !this.personalLiveCamera) return;
+    this.liveCheckReady = false;
+    if (this.guidedLens) {
+      this.framingState = "waiting";
+      this.collectionLiveScenario = "no_face";
+    } else {
+      this.personalLiveScenario = "no_face";
+    }
+    let detector = null;
+    try {
+      const mod = await import("./live-face-detector.js");
+      detector = await mod.createLiveFaceDetector();
+    } catch (_) {
+      detector = null;
+    }
+    if (this.cameraGeneration !== generation || !this.cameraReady) return;
+    if (!detector) {
+      if (this.guidedLens) this.framingState = "demo";
+      else {
+        this.personalLiveScenario = "pass";
+        this.liveCheckReady = true;
+      }
+      return;
+    }
+    let consecutive = 0;
+    const check = async () => {
+      if (
+        this.cameraGeneration !== generation ||
+        !this.cameraReady ||
+        this.captureBusy
+      )
+        return;
       try {
-        const faces=await detector.detect(video);
-        if(this.cameraGeneration!==generation || !this.cameraReady) return;
-        consecutive=faceInFrame(faces,video.videoWidth,video.videoHeight) ? consecutive+1 : 0;
-        this.framingState=consecutive>=2 ? "ready" : "waiting";
-        if(this.framingState==="ready" && this.guidedLens==="front") {
-          await this.capture();
-          if(this.cameraGeneration!==generation || this.step!=="capture") return;
+        if (!video.videoWidth || !video.videoHeight) {
+          this.framingTimer = setTimeout(check, 250);
+          return;
         }
-        this.framingTimer=setTimeout(check,450);
-      } catch {
-        if(this.cameraGeneration===generation) this.framingState="demo";
+        const view = visibleVideoViewport(video, this.$refs?.viewfinderBox);
+        const rawFaces = await detector.detect(video);
+        if (this.cameraGeneration !== generation || !this.cameraReady) return;
+        const visibleFaces = projectFacesToViewport(rawFaces, view);
+        const faceScenario = evaluateLiveFacesScenario(
+          visibleFaces,
+          view.width,
+          view.height,
+        );
+        if (this.guidedLens) {
+          let scenario = faceScenario;
+          if (
+            scenario === "pass" &&
+            visibleFaces[0]?.tiltDegrees !== null &&
+            visibleFaces[0]?.tiltDegrees > 10
+          ) {
+            scenario = "posture_tilted";
+          }
+          if (scenario === "pass" && isVideoLightingPoor(video, view)) {
+            scenario = "lighting_poor";
+          }
+          this.collectionLiveScenario = scenario;
+          this.liveCheckReady = true;
+          consecutive = scenario === "pass" ? consecutive + 1 : 0;
+          this.framingState = consecutive >= 2 ? "ready" : "waiting";
+          if (this.framingState === "ready" && this.guidedLens === "front") {
+            await this.capture();
+            if (this.cameraGeneration !== generation || this.step !== "capture")
+              return;
+          }
+        } else if (this.personalLiveCamera) {
+          let scenario = faceScenario;
+          if (scenario === "pass" && isVideoBackgroundCluttered(video, view)) {
+            scenario = "background_cluttered";
+          }
+          this.personalLiveScenario = scenario;
+          this.liveCheckReady = true;
+        }
+        this.framingTimer = setTimeout(check, 320);
+      } catch (_) {
+        if (this.cameraGeneration === generation) {
+          this.framingTimer = setTimeout(check, 500);
+        }
       }
     };
-    this.framingTimer=setTimeout(check,450);
+    check();
   },
   demoFramingPass() {
     if(!this.guidedLens || !this.cameraReady || this.framingState!=="demo") return;
+    this.collectionLiveScenario="pass";
     this.framingState="ready";
     if(this.guidedLens==="front") this.capture();
   },
@@ -1667,7 +1887,8 @@ registerController("cameraStudio", () => ({
   },
   stopCamera() {
     clearTimeout(this.framingTimer);
-    this.framingState="waiting";
+    this.framingState = "waiting";
+    this.liveCheckReady = false;
     this.cameraGeneration++;
     liveCameraStream?.getTracks().forEach((t) => t.stop());
     liveCameraStream = null;
@@ -1697,13 +1918,24 @@ registerController("cameraStudio", () => ({
     this.$refs.captureInput.click();
   },
   async capture() {
-    if (!this.cameraReady || this.busy || (this.guidedLens && this.framingState!=="ready")) return;
+    if (
+      !this.cameraReady ||
+      this.busy ||
+      (this.guidedLens && this.framingState !== "ready") ||
+      (this.personalLiveCamera &&
+        (!this.liveCheckReady || !this.personalLiveCheck.canCapture))
+    )
+      return;
     const video = this.$refs.liveVideo;
-    if (!video.videoWidth || !video.videoHeight) return;
+    if (!video?.videoWidth || !video?.videoHeight) return;
     this.captureBusy = true;
     const generation = this.cameraGeneration;
     try {
-      const photo = await captureCameraPhoto(video);
+      const viewport = visibleVideoViewport(video, this.$refs?.viewfinderBox);
+      const photo = await captureCameraPhoto(video, {
+        viewport,
+        mirrored: this.lens === "front",
+      });
       if (generation !== this.cameraGeneration || !this.active) return;
       await this.newDraft("camera", photo);
     } catch (_) {
@@ -1836,8 +2068,16 @@ registerController("cameraStudio", () => ({
     this.renderTask++;
     this.editRevision = 0;
     this.error = "";
+    const draftId = albumPhotoId();
+    const realtimeVerified = source === "camera";
+    const realtimeBackgroundWarning = !!(
+      realtimeVerified &&
+      this.personalLiveCamera &&
+      this.personalLiveCheck.status === "warning"
+    );
+    const realtimeSignature = cameraDetectionSignature(this.detectionConfig);
     this.draft = {
-      id: albumPhotoId(),
+      id: draftId,
       source,
       status: "queued",
       specId: preset.id,
@@ -1857,6 +2097,22 @@ registerController("cameraStudio", () => ({
       renderRevision: 0,
       savedId: null,
       order: null,
+      ...(realtimeVerified
+        ? {
+            realtimeBackgroundWarning,
+            detectionProof: realtimeSignature
+              ? {
+                  mode: "realtime",
+                  sessionId: draftId,
+                  sourceId: photo.id || draftId,
+                  signature: realtimeSignature,
+                  ...(realtimeBackgroundWarning
+                    ? { warningAcknowledged: true }
+                    : {}),
+                }
+              : null,
+          }
+        : {}),
     };
     this.route("confirm");
     try {
@@ -1980,7 +2236,7 @@ registerController("cameraStudio", () => ({
   },
   nextCaptureGuideStep() {
     if (!this.showCaptureGuide) return;
-    if (this.captureGuideStep < 3) {
+    if (this.captureGuideStep < 2) {
       this.captureGuideStep += 1;
       return;
     }
@@ -2066,6 +2322,25 @@ registerController("cameraStudio", () => ({
     this.draft.failureReason = "";
     this.draft.failureStage = null;
     this.draft.failureKind = null;
+    if (!this.requiresPostPhotoCheck) {
+      const signature = cameraDetectionSignature(this.detectionConfig);
+      this.draft.detectionProof = signature
+        ? {
+            mode: "realtime",
+            sessionId: this.draft.id,
+            sourceId: this.sourcePhoto.id || this.draft.id,
+            signature,
+            ...(this.draft.realtimeBackgroundWarning
+              ? { warningAcknowledged: true }
+              : {}),
+          }
+        : null;
+      this.draft.detectionResult = null;
+      this.detection = null;
+      this.panel = null;
+      await this.beginMaking();
+      return;
+    }
     this.draft.detectionProof = null;
     this.draft.detectionResult = null;
     this.detection = null;
@@ -2308,10 +2583,15 @@ registerController("cameraStudio", () => ({
     });
   },
   async beginMaking() {
+    const allowedFromPhotoCheck =
+      this.panel === "photoCheck" &&
+      ["passed", "warning"].includes(this.detection?.status);
+    const allowedDirectFromRealtime =
+      !this.requiresPostPhotoCheck &&
+      (!this.panel || this.panel === "makingFailure");
     if (
       !this.validDetection ||
-      this.panel !== "photoCheck" ||
-      !["passed", "warning"].includes(this.detection?.status) ||
+      (!allowedFromPhotoCheck && !allowedDirectFromRealtime) ||
       this.draft.status !== "queued"
     )
       return;
@@ -2826,7 +3106,12 @@ registerController("cameraStudio", () => ({
     this.fields.offsetX = 0;
     this.fields.offsetY = 0;
     this.cropPointers = {};
-    await this.applyPanel();
+    if (this.step === "capture") {
+      this.captureSpecId = id;
+      this.captureBackground = nextState.background;
+      return;
+    }
+    await this.setConfirmationSpec(id);
   },
   async discardResult() {
     if (this.busy || this.step !== "editor" || this.panel !== "discardResult")

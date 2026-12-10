@@ -41,6 +41,72 @@ export const CAMERA_DETECTION_SCENARIOS = Object.freeze([
   Object.freeze({ id: "error", label: "检测异常" }),
 ]);
 
+export const PERSONAL_LIVE_CHECK_SCENARIOS = Object.freeze([
+  Object.freeze({ id: "pass", label: "实时检测通过" }),
+  Object.freeze({ id: "background_cluttered", label: "背景较杂乱（仍可拍）" }),
+  Object.freeze({ id: "no_face", label: "未检测到清晰正面人脸" }),
+  Object.freeze({ id: "multiple", label: "画面包含多人" }),
+  Object.freeze({ id: "face_out_of_frame", label: "人脸未完整入框" }),
+]);
+
+const PERSONAL_LIVE_MESSAGES = Object.freeze({
+  pass: Object.freeze({
+    title: "实时检测已通过",
+    detail: "可按下快门",
+    full: "人脸、构图与背景已就绪，可按下快门",
+  }),
+  background_cluttered: Object.freeze({
+    title: "背景较杂乱",
+    detail: "照片效果可能不好，建议更换",
+    full: "背景较杂乱，照片效果可能不好，建议更换",
+  }),
+  no_face: Object.freeze({
+    title: "未检测到清晰正面人脸",
+    detail: "请正对镜头",
+    full: "未检测到清晰正面人脸，请正对镜头",
+  }),
+  multiple: Object.freeze({
+    title: "画面仅限一人",
+    detail: "请避开旁人",
+    full: "画面仅限一人，请避开旁人",
+  }),
+  face_out_of_frame: Object.freeze({
+    title: "人脸未完整入框",
+    detail: "请微调距离与位置",
+    full: "人脸未完整入框，请微调距离与位置",
+  }),
+});
+
+export function evaluatePersonalLiveCheck(
+  scenario = "pass",
+  config = CAMERA_DETECTION_CONFIG,
+) {
+  const normalized = PERSONAL_LIVE_CHECK_SCENARIOS.some(
+    (item) => item.id === scenario,
+  )
+    ? scenario
+    : "pass";
+  const evaluated = evaluateCameraDetection(config, normalized);
+  const activeCheck = evaluated.checks[evaluated.activeIndex] || null;
+  const blocked = evaluated.status === "failed" || evaluated.status === "error";
+  const warning = evaluated.status === "warning";
+  const copy = PERSONAL_LIVE_MESSAGES[normalized] || PERSONAL_LIVE_MESSAGES.pass;
+  return {
+    scenario: normalized,
+    status: blocked ? "blocked" : warning ? "warning" : "passed",
+    canCapture: !blocked,
+    activeId: activeCheck?.id || null,
+    activeLabel:
+      blocked || warning
+        ? activeCheck?.label || "实时检测"
+        : "实时检测已通过",
+    title: copy.title,
+    detail: copy.detail,
+    message: copy.full,
+    checks: evaluated.checks,
+  };
+}
+
 export const CAMERA_DETECTION_CONFIG = Object.freeze({
   version: "prototype-3",
   checks: Object.freeze([

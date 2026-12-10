@@ -4,11 +4,26 @@
 
 ## 当前登记状态
 
-当前登记为原型 **12.9-2**（2026-12-09，北京时间），基于原型 **12.9-1**（`525b088`）。本次交付提交由 `prototype/2026/12.9-2` 解析，以远端 `main` 与该标签核验为准。
+当前登记为原型 **12.10-1**（2026-12-10，北京时间），基于原型 **12.9-2**（`b4ffa3b`）。本次交付提交由 `prototype/2026/12.10-1` 解析，以远端 `main` 与该标签核验为准。
 
 规则建立前最近的历史提交为 `a3f2b7a543ef0a9e0d69e5223f0e44df3e92b8ad`（全项目消息反馈规范文档）。此处仅作历史定位，不追补日期版本，不表示本次规则已随该提交交付。
 
 ## 正式交付记录
+
+### 12.10-1｜相机实时检测链路修正、亮色统一相机／预览页及逐像素对齐
+
+| 字段 | 本轮记录 |
+| --- | --- |
+| 原型版本及日期 | 12.10-1，2026-12-10，北京时间 |
+| 目标需求范围 | V1.8.0 个人证件照与专项采集检测链路分流、相机与照片确认页统一知拍亮色体系、真实离线 MediaPipe 人脸检测实装，以及相机取景页与预览确认页位置／规格／色块完全对齐 |
+| 仓库及交付分支 | wangjian061/zhipai-react，main |
+| 输入基线 | 原型 12.9-2，提交 b4ffa3b3e8ab4035f6a36c034943f031bc8c7b09 |
+| 不可变标签 | `prototype/2026/12.10-1`，解析得到本轮交付提交（不预填未来 SHA） |
+| 实时检测与链路分流 | 更新 [camera.js](../../src/domain/camera.js)、[camera-detection.js](../../src/domain/camera-detection.js)、[collection-shooting.js](../../src/domain/collection-shooting.js) 并新增 [live-face-detector.js](../../src/domain/live-face-detector.js) 与本地离线模型 `public/vendor/mediapipe/`（`@mediapipe/tasks-vision`＋`blaze_face_short_range.tflite`＋本地 WASM，不依赖外网）：① 个人实拍在相机页实时执行 4 项检测（清晰正面人脸／仅有一人／完整入框／背景干净简洁，前 3 项阻断快门，第 4 项仅在取景框中央居中两行提示告警不阻断快门），拍后进入确认页不再重复跑照片检测、点「开始制作」直接进入制作；② 相册上传保留确认页内联 4 项逐项检测；③ 专项采集（毕业生／新生／其它）在相机页实时执行 5 项检测并逐项实时回应，前置通过自动拍摄、后置通过解锁快门，实拍后同样跳过重复检测；④ 移除相机页所有模拟／演示按钮，拍照按取景框可视区域（`visibleVideoViewport`，兼容前置镜像坐标）精准截帧 |
+| 亮色相机与逐像素对齐 | 更新 [CameraPage.jsx](../../src/pages/CameraPage.jsx)、[CameraWorkflow.jsx](../../src/components/CameraWorkflow.jsx)、[CameraSpecSheet.jsx](../../src/components/CameraSpecSheet.jsx)、[CameraViewfinderFrame.jsx](../../src/components/CameraViewfinderFrame.jsx)、[CameraCaptureGuide.jsx](../../src/components/CameraCaptureGuide.jsx)、[photo-specifications.js](../../src/domain/photo-specifications.js) 及 `camera*.css` / `device-preview.css` / `i18n.js`：① 相机页与照片预览确认页统一升级为知拍浅色任务页（`#f3f5fc` 画布、白色 `ToolNavigation`、深色状态栏与底栏指示条），取景框周边采用 50% 半透明白底遮罩，照片框与卡片统一使用 `--ui-card-shadow` 轻阴影；② 取景框内构图指引改为头部虚线椭圆＋头顶留白虚线＋眼位刻度，采用 `vector-effect: non-scaling-stroke` 锁定 `1.25px / 1px` 细线；③ 相机页与预览页共用同一底部「规格 · 色块」单行条与「选择规格与底色」合并上滑抽屉（移除单色规格多余的「已自动选定」提示条），预览页图片以 `object-fit: cover` 铺满相框；④ 统一两页底部区域高度与 `--frame-ratio`（修复 `<View>` `dynamicStyle`），实现「相机取景 ↔ 预览空闲 ↔ 内联检测 ↔ 制作中」照片框与规格栏 `0.00px` 零跳动；⑤ 「正在制作证件照」卡片右上角改用圆形色块替换颜色文字，去除「智能抠图与精修中」等底层技术文案；⑥ 修复 `?` 拍摄引导被 `inert` 遮挡无法点击并精简为 2 步引导 |
+| 文档与测试同步 | 更新 [HANDOFF.md](../../HANDOFF.md)、[camera.capture.md](../product/pages/camera.capture.md)、[camera.confirm.md](../product/pages/camera.confirm.md)、[album-spaces.test.mjs](../../tests/album-spaces.test.mjs)、[camera-failure-presentation.test.mjs](../../tests/camera-failure-presentation.test.mjs)、[camera-scan-flow.cjs](../../tests/legacy/camera-scan-flow.cjs) 与 [test-flows.mjs](../../scripts/test-flows.mjs) |
+| 实际检查 | 全量 `npm test`（515 项单元测试与 9 组端到端业务流测试）、`npm run build` 生产构建及 `git diff --check` 全部通过；已在本地浏览器 `390×844` 实测相机取景、相册选图进预览、合并规格底色抽屉、单色规格（驾驶证）、内联检测与「正在制作证件照」卡片，实测两页照片框坐标均为 `{ x: 40.98, y: 185.25, w: 308.05, h: 431.85 }`、规格栏均为 `{ x: 40.98, y: 647.62, w: 308.05, h: 36.63 }`（`0.00px` 偏差），控制台 0 报错；严格排除 11 月 20 日本地遗留未交付改动（`tool.repair.settings.md`、`tool-workspace-ui.test.mjs`、`ToolsPage.jsx`）、`src/domain/src/`、未引用素材及 `.aider.*`／`workbuddy/` 本地辅助文件 |
+| 待验收及站点 | 真机前后摄像头实拍下的实时人脸／多人／完整入框／背景杂乱检测准确度、拍照截帧与成品构图一致性、专项采集实拍 5 项逐项回应以及三端原生还原待人工验收；本次交付为 Git 推送，站点部署另计 |
 
 ### 12.9-2｜全站 P0 缺陷清扫、核心体验一致性优化与英文国际化补齐
 

@@ -4,32 +4,22 @@ import "../styles/camera-confirmation.css";
 export const CAMERA_CAPTURE_GUIDE_STEPS = [
   {
     step: 1,
-    target: ".camera-spec-capsule",
-    placement: "below",
+    target: ".capture-selection-bar",
+    placement: "above",
     padding: 6,
-    radius: 999,
-    title: "选择证件照尺寸",
-    description: "点击这里可原地切换一寸、二寸、驾驶证等规格，取景框比例会同步变化。",
+    radius: 14,
+    title: "选择规格与底色",
+    description: "点击下方尺寸与底色栏，可在抽屉内一站切换规格和背景颜色，取景框比例会同步更新。",
     actionLabel: "知道了",
   },
   {
     step: 2,
-    target: ".camera-hud-color-pill",
-    placement: "above",
-    padding: 6,
-    radius: 999,
-    title: "确定背景底色",
-    description: "点选当前规格支持的背景颜色，拍前选定或拍后微调都可以。",
-    actionLabel: "知道了",
-  },
-  {
-    step: 3,
-    target: ".capture-frame-box",
+    target: ".capture-viewport-box",
     placement: "bottom",
     padding: 6,
-    radius: 14,
-    title: "对齐人像尺寸框",
-    description: "拍摄时请让人像头肩落在当前尺寸框比例内，确认后再开始制作。",
+    radius: 12,
+    title: "对齐人像取景框",
+    description: "拍摄时请将头肩对齐取景框内，系统会实时检测人脸与构图，无异常提示即可按下快门。",
     actionLabel: "知道了，开始拍摄",
   },
 ];
@@ -157,7 +147,10 @@ export default function CameraCaptureGuide({ scope: s }) {
         style={popoverStyle}
       >
         <div className="capture-guide-head">
-          <div className="capture-guide-progress" aria-label={`第 ${current.step} 步，共 3 步`}>
+          <div
+            className="capture-guide-progress"
+            aria-label={`第 ${current.step} 步，共 ${CAMERA_CAPTURE_GUIDE_STEPS.length} 步`}
+          >
             <span className="capture-guide-dots" aria-hidden="true">
               {CAMERA_CAPTURE_GUIDE_STEPS.map((item) => (
                 <i

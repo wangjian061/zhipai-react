@@ -10,13 +10,19 @@ import {
   CameraResultPage,
   CameraWorkflowModal,
 } from "../components/CameraWorkflow.jsx";
-import CameraConfirmationSettings from "../components/CameraConfirmationSettings.jsx";
 import CameraCaptureGuide from "../components/CameraCaptureGuide.jsx";
 import CameraSpecSheet from "../components/CameraSpecSheet.jsx";
 import CameraViewfinderFrame from "../components/CameraViewfinderFrame.jsx";
 import CameraTaskSheet from "../components/CameraTaskSheet.jsx";
 import CameraVersionComparison from "../components/CameraVersionComparison.jsx";
 import { Controller, View, Portal } from "../runtime/components.jsx";
+
+function shortBackgroundLabel(name) {
+  if (!name) return "选底色";
+  if (name.endsWith("色")) return name.slice(0, -1) + "底";
+  return name;
+}
+
 export default function CameraPage({ scope, args = [] }) {
   return (
     <Controller name="cameraStudio" args={args}>
@@ -25,7 +31,12 @@ export default function CameraPage({ scope, args = [] }) {
           as="section"
           scope={s}
           scopeRoot
-          className={["editor", "saved"].includes(s.step) && !s.collectionCapture ? "page camera-page ui-task-page" : "page camera-page"}
+          className={
+            ["capture", "confirm"].includes(s.step) ||
+            (["editor", "saved"].includes(s.step) && !s.collectionCapture)
+              ? "page camera-page ui-task-page"
+              : "page camera-page"
+          }
           id="camera-page"
           show={s.page === "camera"}
           data-step={s.step}
@@ -93,101 +104,30 @@ export default function CameraPage({ scope, args = [] }) {
               className="capture-layout"
               show={s.step === "capture"}
             >
-              <View
-                as="video"
-                scope={s}
-                refName="liveVideo"
-                className="live-camera-video"
-                dynamicClass={{
-                  "front-lens": s.lens === "front",
-                }}
-                autoPlay={true}
-                muted={true}
-                playsInline={true}
-                show={s.cameraReady}
-                aria-label="相机取景"
-              ></View>
-              {!s.familyCamera && (
-                <CameraViewfinderFrame
-                  spec={s.captureSpec}
-                  cameraReady={s.cameraReady}
-                  hasBottomColors={
-                    !s.collectionCapture && !s.familyCamera && !s.guidedLens
-                  }
-                />
-              )}
-              <header className="camera-hud-top">
-                <View
-                  as="button"
-                  scope={s}
-                  className="camera-hud-back camera-floating-back"
-                  refName="captureBack"
-                  aria-label="返回"
-                  events={[
-                    {
-                      type: "click",
-                      prevent: false,
-                      stop: false,
-                      self: false,
-                      passive: false,
-                      run: function (scope, $event, $el) {
-                        scope.back();
-                      },
-                    },
-                  ]}
-                >
-                  <View as="svg" scope={s} aria-hidden="true" viewBox="0 0 24 24">
-                    <View as="use" scope={s} href="#i-chevron-left"></View>
-                  </View>
-                </View>
-                {!s.collectionCapture && !s.familyCamera ? (
-                  <button
-                    type="button"
-                    className="camera-spec-capsule"
-                    disabled={!s.canConfigureCapture}
-                    aria-label="切换照片规格，更多规格"
-                    onClick={() => s.openPanel("spec")}
-                  >
-                    <span data-i18n-dynamic="true">{s.captureSizeLabel}</span>
-                    <svg
-                      className="camera-spec-caret"
-                      aria-hidden="true"
-                      viewBox="0 0 16 16"
+              <ToolNavigation
+                title={
+                  s.collectionCapture
+                    ? "项目采集"
+                    : s.familyCamera
+                      ? "为成员拍照"
+                      : "相机"
+                }
+                appearance="task"
+                backLabel="返回"
+                disabled={s.busy}
+                onBack={() => s.back()}
+                right={
+                  s.draft && !s.draft.savedId ? (
+                    <button
+                      type="button"
+                      className="camera-nav-resume"
+                      onClick={() => s.continueEditing()}
                     >
-                      <path d="M4.5 6.25 8 9.75l3.5-3.5" />
-                    </svg>
-                  </button>
-                ) : s.collectionCapture ? (
-                  <span className="camera-hud-title-pill">项目采集</span>
-                ) : (
-                  <span className="camera-hud-title-pill">为成员拍照</span>
-                )}
-                <div className="camera-hud-right">
-                  {s.draft && !s.draft.savedId && (
-                    <View
-                      as="button"
-                      scope={s}
-                      className="resume-draft"
-                      events={[
-                        {
-                          type: "click",
-                          prevent: false,
-                          stop: false,
-                          self: false,
-                          passive: false,
-                          run: function (scope, $event, $el) {
-                            scope.continueEditing();
-                          },
-                        },
-                      ]}
-                    >
-                      {"继续制作"}
-                      <View as="svg" scope={s} aria-hidden="true">
-                        <View as="use" scope={s} href="#i-chevron"></View>
-                      </View>
-                    </View>
-                  )}
-                  {!s.collectionCapture && !s.familyCamera && !s.guidedLens ? (
+                      继续制作
+                    </button>
+                  ) : !s.collectionCapture &&
+                    !s.familyCamera &&
+                    !s.guidedLens ? (
                     <button
                       type="button"
                       className="camera-hud-help"
@@ -198,90 +138,285 @@ export default function CameraPage({ scope, args = [] }) {
                     >
                       <svg aria-hidden="true" viewBox="0 0 24 24">
                         <path d="M9.6 9.2a2.5 2.5 0 0 1 4.7 1.1c0 1.5-2.3 2-2.3 3.4" />
-                        <circle cx="12" cy="17.2" r="1" fill="currentColor" stroke="none" />
+                        <circle
+                          cx="12"
+                          cy="17.2"
+                          r="1"
+                          fill="currentColor"
+                          stroke="none"
+                        />
                       </svg>
                     </button>
-                  ) : (
-                    !(s.draft && !s.draft.savedId) && (
-                      <span className="camera-hud-spacer" aria-hidden="true" />
+                  ) : null
+                }
+              />
+              {(() => {
+                const sized =
+                  !s.familyCamera &&
+                  !!s.captureSpec?.width &&
+                  !!s.captureSpec?.height;
+                const ratio = sized
+                  ? Number(
+                      (s.captureSpec.width / s.captureSpec.height).toFixed(4),
                     )
-                  )}
-                </div>
-              </header>
-              <View
-                as="div"
-                scope={s}
-                className="camera-access"
-                show={!s.cameraReady}
-              >
-                <View as="svg" scope={s} aria-hidden="true">
-                  <View as="use" scope={s} href="#i-camera"></View>
-                </View>
-                <View
-                  as="h1"
-                  scope={s}
-                  text={s.cameraStarting ? "正在开启相机" : "拍摄证件照"}
-                ></View>
-                <View
-                  as="p"
-                  scope={s}
-                  text={s.cameraError || "面向镜头，保持头部与肩部完整。"}
-                ></View>
-                <View
-                  as="button"
-                  scope={s}
-                  className="primary-button"
-                  disabled={s.cameraStarting}
-                  text={s.cameraStarting ? "等待相机权限…" : "开启相机"}
-                  events={[
-                    {
-                      type: "click",
-                      prevent: false,
-                      stop: false,
-                      self: false,
-                      passive: false,
-                      run: function (scope, $event, $el) {
-                        scope.startCamera();
-                      },
-                    },
-                  ]}
-                ></View>
-                <View
-                  as="button"
-                  scope={s}
-                  className="device-camera-button"
-                  show={!s.guidedLens}
-                  events={[
-                    {
-                      type: "click",
-                      prevent: false,
-                      stop: false,
-                      self: false,
-                      passive: false,
-                      run: function (scope, $event, $el) {
-                        scope.deviceCapture();
-                      },
-                    },
-                  ]}
-                >
-                  {"使用设备拍照"}
-                </View>
-              </View>
-              {s.guidedLens && s.cameraReady && <div className="collection-framing-hint" role="status">
-                {s.framingState === "demo" ? <>当前设备未提供人脸检测。<button type="button" onClick={()=>s.demoFramingPass()}>演示检测通过</button></> :
-                  s.framingState === "ready" ? (s.guidedLens==="front" ? "请保持不动，正在拍摄" : "构图合适，可以按下快门") : "请正对镜头，让头和双肩完整入框"}
-              </div>}
-              {!s.collectionCapture && !s.familyCamera && !s.guidedLens && (
-                <div className="capture-hud-colors-wrap">
-                  <CameraConfirmationSettings
-                    colors={s.captureBackgroundState.colors}
-                    background={s.captureBackgroundState.background}
-                    backgroundMessage={s.captureBackgroundState.message}
-                    disabled={!s.canConfigureCapture}
-                    onBackground={(value) => s.setCaptureBackground(value)}
-                  />
-                </div>
-              )}
+                  : null;
+                const activeBg = s.captureBackgroundState?.colors?.find(
+                  (color) => color.value === s.captureBackgroundState.background,
+                );
+                const liveStatus =
+                  s.cameraReady && s.liveCheckReady
+                    ? s.guidedLens
+                      ? s.collectionLiveCheck.status
+                      : s.personalLiveCamera
+                        ? s.personalLiveCheck.status
+                        : undefined
+                    : undefined;
+                const showCenterWarning =
+                  s.personalLiveCamera &&
+                  s.cameraReady &&
+                  s.liveCheckReady &&
+                  s.personalLiveCheck.status !== "passed";
+                return (
+                  <div className="capture-body" data-ready={s.cameraReady || undefined}>
+                    <View
+                      as="video"
+                      scope={s}
+                      refName="liveVideo"
+                      className="live-camera-video"
+                      dynamicClass={{
+                        "front-lens": s.lens === "front",
+                      }}
+                      autoPlay={true}
+                      muted={true}
+                      playsInline={true}
+                      show={s.cameraReady}
+                      aria-label="相机取景"
+                    ></View>
+                    <div
+                      className="capture-viewport-stage"
+                      data-sized={sized || undefined}
+                    >
+                      <View
+                        as="div"
+                        scope={s}
+                        refName="viewfinderBox"
+                        className="capture-viewport-box"
+                        data-sized={sized || undefined}
+                        data-ready={s.cameraReady || undefined}
+                        data-spec-id={sized ? s.captureSpec.id : undefined}
+                        data-live-status={liveStatus}
+                        dynamicStyle={
+                          ratio ? { "--frame-ratio": String(ratio) } : undefined
+                        }
+                      >
+                        <div className="capture-viewport-inner">
+                          {!s.familyCamera && (
+                            <CameraViewfinderFrame
+                              spec={s.captureSpec}
+                              cameraReady={s.cameraReady}
+                              hasBottomColors={false}
+                              liveStatus={liveStatus}
+                              inline
+                              showBadge={false}
+                            />
+                          )}
+                          {showCenterWarning && (
+                            <div
+                              className="capture-center-warning"
+                              data-status={s.personalLiveCheck.status}
+                              role="status"
+                              aria-live="polite"
+                            >
+                              <div className="capture-center-warning-head">
+                                <svg aria-hidden="true" viewBox="0 0 20 20">
+                                  <path d="M10 3.2 17.4 16H2.6L10 3.2Z" />
+                                  <path d="M10 8v3.6" />
+                                  <circle
+                                    cx="10"
+                                    cy="13.8"
+                                    r="0.9"
+                                    fill="currentColor"
+                                    stroke="none"
+                                  />
+                                </svg>
+                                <strong>{s.personalLiveCheck.title}</strong>
+                              </div>
+                              <span className="capture-center-warning-detail">
+                                {s.personalLiveCheck.detail}
+                              </span>
+                            </div>
+                          )}
+                          <View
+                            as="div"
+                            scope={s}
+                            className="camera-access"
+                            show={!s.cameraReady}
+                          >
+                            <View as="svg" scope={s} aria-hidden="true">
+                              <View as="use" scope={s} href="#i-camera"></View>
+                            </View>
+                            <View
+                              as="h2"
+                              scope={s}
+                              text={
+                                s.cameraStarting ? "正在开启相机" : "拍摄证件照"
+                              }
+                            ></View>
+                            <View
+                              as="p"
+                              scope={s}
+                              text={
+                                s.cameraError ||
+                                "面向镜头，保持头部与肩部完整。"
+                              }
+                            ></View>
+                            <View
+                              as="button"
+                              scope={s}
+                              className="primary-button"
+                              disabled={s.cameraStarting}
+                              text={
+                                s.cameraStarting ? "等待相机权限…" : "开启相机"
+                              }
+                              events={[
+                                {
+                                  type: "click",
+                                  prevent: false,
+                                  stop: false,
+                                  self: false,
+                                  passive: false,
+                                  run: function (scope, $event, $el) {
+                                    scope.startCamera();
+                                  },
+                                },
+                              ]}
+                            ></View>
+                            <View
+                              as="button"
+                              scope={s}
+                              className="device-camera-button"
+                              show={!s.guidedLens}
+                              events={[
+                                {
+                                  type: "click",
+                                  prevent: false,
+                                  stop: false,
+                                  self: false,
+                                  passive: false,
+                                  run: function (scope, $event, $el) {
+                                    scope.deviceCapture();
+                                  },
+                                },
+                              ]}
+                            >
+                              {"使用设备拍照"}
+                            </View>
+                          </View>
+                        </div>
+                      </View>
+                    </div>
+                    {!s.collectionCapture && !s.familyCamera && !s.guidedLens && (
+                      <div className="capture-meta-slot">
+                        <button
+                          type="button"
+                          className="camera-spec-capsule capture-selection-bar"
+                          disabled={!s.canConfigureCapture}
+                          aria-label="切换照片规格，更多规格"
+                          onClick={() => s.openPanel("spec")}
+                        >
+                          <span className="capture-selection-summary">
+                            <span
+                              className="capture-selection-size"
+                              data-i18n-dynamic="true"
+                            >
+                              {s.captureSizeLabel}
+                            </span>
+                            <span
+                              className="capture-selection-sep"
+                              aria-hidden="true"
+                            />
+                            <span className="capture-selection-color">
+                              <i
+                                className={
+                                  "capture-selection-swatch" +
+                                  (activeBg?.value === "transparent"
+                                    ? " transparent-frame"
+                                    : "")
+                                }
+                                style={
+                                  activeBg && activeBg.value !== "transparent"
+                                    ? { backgroundColor: activeBg.value }
+                                    : undefined
+                                }
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {shortBackgroundLabel(activeBg?.name)}
+                              </span>
+                            </span>
+                          </span>
+                          <svg
+                            className="capture-selection-chevron"
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                          >
+                            <path d="M6 3.5 10.5 8 6 12.5" />
+                          </svg>
+                        </button>
+                      </div>
+                    )}
+                    {s.guidedLens && (
+                      <div className="capture-meta-slot is-collection">
+                        <div
+                          className="collection-live-card"
+                          data-status={
+                            s.cameraReady
+                              ? s.collectionLiveCheck.status
+                              : "waiting"
+                          }
+                          role="status"
+                          aria-live="polite"
+                        >
+                          <div className="collection-live-response-head">
+                            <span className="collection-live-voice-badge">
+                              <i aria-hidden="true" />
+                              <span>实时回应</span>
+                            </span>
+                            <span className="collection-live-status-tag">
+                              {!s.cameraReady
+                                ? "等待开启"
+                                : s.collectionLiveCheck.status === "ready"
+                                  ? "已达标"
+                                  : "待调整"}
+                            </span>
+                          </div>
+                          <p className="collection-live-response-text">
+                            {s.cameraReady
+                              ? s.collectionLiveCheck.response
+                              : "开启相机后将实时检测并回应调整提示"}
+                          </p>
+                          <ul
+                            className="collection-live-checks"
+                            aria-label="专项采集实时检测项"
+                          >
+                            {s.collectionLiveCheck.checks.map((item) => (
+                              <li
+                                key={item.id}
+                                data-status={
+                                  s.cameraReady ? item.status : "pending"
+                                }
+                              >
+                                <i aria-hidden="true" />
+                                <span>{item.shortLabel}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               <View as="div" scope={s} className="capture-toolbar">
                 <View
                   as="button"
@@ -315,7 +450,7 @@ export default function CameraPage({ scope, args = [] }) {
                   scope={s}
                   className="shutter"
                   show={s.guidedLens!=="front"}
-                  disabled={!s.cameraReady || s.busy || s.cameraStarting || (s.guidedLens==="rear" && s.framingState!=="ready")}
+                  disabled={!s.canCaptureShutter}
                   aria-label="拍摄照片"
                   events={[
                     {
@@ -360,7 +495,6 @@ export default function CameraPage({ scope, args = [] }) {
                   </View>
                 </View>
               </View>
-              <CameraCaptureGuide scope={s} />
             </View>
             <CameraConfirmationPage scope={s} />
             <CameraResultPage scope={s} />
@@ -469,6 +603,7 @@ export default function CameraPage({ scope, args = [] }) {
               {"正在恢复照片…"}
             </View>
           </View>
+          <CameraCaptureGuide scope={s} />
           <FeedbackToast message={s.page === "camera" && !s.panel && s.notice} />
           <Portal target="#camera-modal-layer">
             <CameraSpecSheet scope={s} />

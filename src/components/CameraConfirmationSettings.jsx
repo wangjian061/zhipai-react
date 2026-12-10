@@ -14,21 +14,32 @@ export default function CameraConfirmationSettings({
   backgroundMessage,
   disabled,
   locked,
+  surface = "hud",
   onBackground,
 }) {
   if (locked) {
-    return <p className="camera-confirm-locked">采集规格由项目统一设置</p>;
+    return (
+      <p className="camera-confirm-locked" data-surface={surface}>
+        采集规格由项目统一设置
+      </p>
+    );
   }
   const activeColor = colors.find((color) => color.value === background);
+  const isTask = surface === "task";
   return (
     <section
-      className="camera-confirm-settings camera-hud-colors"
+      className={
+        "camera-confirm-settings " +
+        (isTask ? "camera-task-colors" : "camera-hud-colors")
+      }
+      data-surface={surface}
       aria-label="背景颜色设置"
     >
       <fieldset disabled={disabled}>
         <legend className="sr-only">背景颜色</legend>
         {colors.length > 0 && (
-          <div className="camera-hud-color-pill">
+          <div className={isTask ? "camera-task-color-row" : "camera-hud-color-pill"}>
+            {isTask && <span className="camera-confirm-row-label">背景底色</span>}
             <div className="camera-confirm-colors" role="group" aria-label="背景颜色">
               {colors.map((color) => {
                 const selected = background === color.value;
@@ -69,7 +80,7 @@ export default function CameraConfirmationSettings({
                 );
               })}
             </div>
-            <span className="camera-hud-color-sep" aria-hidden="true" />
+            {!isTask && <span className="camera-hud-color-sep" aria-hidden="true" />}
             <span className="camera-hud-color-name">
               {activeColor ? shortColorLabel(activeColor.name) : "选底色"}
             </span>
