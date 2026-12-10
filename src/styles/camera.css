@@ -55,6 +55,18 @@
 .camera-result-dialog .camera-result-choice-actions{display:grid;grid-template-columns:1fr 1fr;border:0;padding:0 20px 20px;gap:12px}
 .camera-result-choice-actions button{min-height:var(--ui-button-height,46px);border-radius:var(--ui-button-radius,12px);font-size:14px}
 
+.collection-framing-hint { position:absolute; z-index:4; bottom:calc(var(--device-home-height, 16px) + 116px); inset-inline:16px; text-align:center; border-radius:var(--ui-card-radius); padding:10px 12px; background:#14213bbf; color:white; font-size:14px; }
+.collection-framing-hint button { min-height:44px; padding-inline:8px; text-decoration:underline; }
+.camera-page[data-collection-capture="true"] .capture-layout { display:block; background:#0b101b; color:#fff; }
+.camera-page[data-collection-capture="true"] .capture-toolbar { position:absolute; bottom:0; left:0; right:0; height:132px; padding:14px 20px max(28px,env(safe-area-inset-bottom)); background:none; border-top:0; }
+.camera-page[data-collection-capture="true"] .capture-side { gap:8px; min-width:60px; min-height:60px; color:#fff; text-shadow:0 1px 3px #0008; }
+.camera-page[data-collection-capture="true"] .capture-side svg { width:28px; height:28px; color:#fff; filter:drop-shadow(0 1px 2px #0005); }
+.camera-page[data-collection-capture="true"] .shutter { width:78px; height:78px; padding:5px; border:3px solid #fff; background:transparent; }
+.camera-page[data-collection-capture="true"] .shutter>span { background:#fff; }
+.camera-page[data-collection-capture="true"] .shutter:disabled { opacity:.45; border-color:#fff; }
+.camera-page[data-collection-capture="true"] .shutter:disabled>span { background:#fff; }
+.camera-page[data-collection-capture="true"] .camera-access { top:calc(var(--device-status-height,16px) + 68px); bottom:calc(206px + env(safe-area-inset-bottom,0px)); padding:18px 40px 44px; }
+.camera-page[data-collection-capture="true"] .camera-access h1 { font-size:20px; margin:0; color:#fff; }
 .camera-page[data-guided-lens="rear"] .capture-toolbar { display:flex; justify-content:center; }
 .camera-page[data-guided-lens="front"] .capture-toolbar { display:none; }
 

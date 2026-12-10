@@ -4,11 +4,26 @@
 
 ## 当前登记状态
 
-当前登记为原型 **12.10-1**（2026-12-10，北京时间），基于原型 **12.9-2**（`b4ffa3b`）。本次交付提交由 `prototype/2026/12.10-1` 解析，以远端 `main` 与该标签核验为准。
+当前登记为原型 **12.10-2**（2026-12-10，北京时间），基于原型 **12.10-1**（`a1a7e40`）。本次交付提交由 `prototype/2026/12.10-2` 解析，以远端 `main` 与该标签核验为准。
 
 规则建立前最近的历史提交为 `a3f2b7a543ef0a9e0d69e5223f0e44df3e92b8ad`（全项目消息反馈规范文档）。此处仅作历史定位，不追补日期版本，不表示本次规则已随该提交交付。
 
 ## 正式交付记录
+
+### 12.10-2｜专项采集相机严格对齐现网 iOS（参考线、13 支 MP4 示范视频、语音门控与 3 秒倒计时）
+
+| 字段 | 本轮记录 |
+| --- | --- |
+| 原型版本及日期 | 12.10-2，2026-12-10，北京时间 |
+| 目标需求范围 | V1.8.0 原型专项采集相机与现网 iOS（`FaceCheckCamera`）保持严格一致，并与新版个人证件照浅色相机彻底隔离 |
+| 仓库及交付分支 | wangjian061/zhipai-react，main |
+| 输入基线 | 原型 12.10-1，提交 a1a7e403c224aaaf7e6f05dca33761ff5ad28afc |
+| 不可变标签 | `prototype/2026/12.10-2`，解析得到本轮交付提交（不预填未来 SHA） |
+| 专项相机与个人相机隔离 | 更新 [CameraPage.jsx](../../src/pages/CameraPage.jsx)、[CameraViewfinderFrame.jsx](../../src/components/CameraViewfinderFrame.jsx)、[camera.css](../../src/styles/camera.css) 与 [device-preview.css](../../src/styles/device-preview.css)：专项采集（毕业生／新生／其它）不再套用个人浅色相机，保留全屏深黑相机与白色系统状态栏／底栏指示条；个人证件照浅色相机、头部细线定位框及预览页零位移对齐保持不变 |
+| iOS 同款视听引导与倒计时 | 新增 [CollectionCameraView.jsx](../../src/components/CollectionCameraView.jsx)、[collection-camera.css](../../src/styles/collection-camera.css)、[collection-voice.js](../../src/domain/collection-voice.js) 与 13 支 iOS 原版示范视频 `public/assets/collection-guides/*.mp4`（共 `9.6 MB`），更新 [live-face-detector.js](../../src/domain/live-face-detector.js)、[collection-shooting.js](../../src/domain/collection-shooting.js)、[camera.js](../../src/domain/camera.js) 与 [i18n.js](../../src/domain/i18n.js)：① 还原中心十字虚线与中心点、白色虚线人头轮廓、青色「左耳线／右耳线」、右上语音开关、底部毛玻璃引导条（含「看示范」胶囊按钮）、前置自动状态条＋全屏 3 秒倒计时（`即将拍摄 / 3-2-1`）及后置薄荷绿手动快门按钮；② 扩展 BlazeFace 6 关键点实时计算歪头／侧脸／抬头低头／距离／头顶留白，按 iOS 规则优先级自动触发对应 MP4 示范浮窗（`250×140.6px` 16:9 静音）＋ Web Speech 语音播报，并以双通道门控等待视频与语音结束后再进下一轮检测 |
+| 文档与测试同步 | 更新 [HANDOFF.md](../../HANDOFF.md)、[camera.capture.md](../product/pages/camera.capture.md)、[test-flows.mjs](../../scripts/test-flows.mjs) 与 [camera-detection.test.mjs](../../tests/camera-detection.test.mjs)（新增 13 支 MP4 文件完整性与规则评估单测） |
+| 实际检查 | 全量 `npm test`（516 项单元测试与 9 组端到端业务流测试）、`npm run build` 生产构建及 `git diff --check` 全部通过；已在本地浏览器 `390×844` 核对专项后置相机、专项前置相机及个人亮色相机，确认参考线、毛玻璃引导条、手动／自动底栏及个人相机均渲染正常且控制台 0 报错；严格排除 11 月 20 日本地遗留未交付改动、`src/domain/src/`、未引用素材及 `.aider.*`／`workbuddy/` 本地辅助文件 |
+| 待验收及站点 | 真人摄像头下歪头／靠近／后退／多人触发 MP4 示范视频浮窗与语音播报节奏、3 秒自动倒计时抓拍、以及三端原生还原待人工验收；当前 Web BlazeFace 6 关键点不直接输出闭眼／张嘴／肩部骨骼点（对应规则与 MP4 已入库但实时流不误报）；本次交付为 Git 推送，站点部署另计 |
 
 ### 12.10-1｜相机实时检测链路修正、亮色统一相机／预览页及逐像素对齐
 

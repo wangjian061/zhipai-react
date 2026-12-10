@@ -1,9 +1,13 @@
 import {
+  COLLECTION_FACE_RULES,
   COLLECTION_LIVE_SCENARIOS,
+  collectionPromptVideoUrl,
+  evaluateCollectionFaceRule,
   evaluateCollectionLiveCheck,
   evaluateLiveFacesScenario,
   faceInFrame,
 } from "./collection-shooting.js";
+import { collectionVoice } from "./collection-voice.js";
 import { appendFamilyPhotos, archivePath, backInArchive, updateArchive } from "./album-spaces.js";
 import { captureDayAt, photoCaptureDate } from "./photo-date.js";
 import {
@@ -130,6 +134,9 @@ function projectFacesToViewport(faces, view) {
       return {
         boundingBox: { x, y, width: b.width, height: b.height },
         tiltDegrees: face.tiltDegrees ?? null,
+        rollDegrees: face.rollDegrees ?? null,
+        yawRatio: face.yawRatio ?? null,
+        pitchRatio: face.pitchRatio ?? null,
       };
     })
     .filter(Boolean);
@@ -404,6 +411,14 @@ registerController("cameraStudio", () => ({
   liveCheckReady: false,
   personalLiveScenario: "no_face",
   collectionLiveScenario: "no_face",
+  collectionRule: COLLECTION_FACE_RULES.no_face,
+  collectionPromptVideo: null,
+  collectionVoiceEnabled: true,
+  collectionCountdown: null,
+  collectionGuidanceGate: null,
+  collectionLastVideoRule: null,
+  collectionLastVideoAt: 0,
+  collectionCountdownTimer: null,
   captureBusy: false,
   sourcePhoto: null,
   sourceURL: "",
@@ -1738,12 +1753,144 @@ registerController("cameraStudio", () => ({
     const mode=this.creationContext?.captureMode;
     return this.collectionCapture && ["front","rear"].includes(mode) ? mode : null;
   },
+  get canShowCollectionPromptVideo() {
+    return (
+      !!this.guidedLens &&
+      this.cameraReady &&
+      !this.collectionPromptVideo &&
+      this.collectionCountdown === null &&
+      !!collectionPromptVideoUrl(this.collectionRule?.ruleCode)
+    );
+  },
+  toggleCollectionVoice() {
+    this.collectionVoiceEnabled = !this.collectionVoiceEnabled;
+    collectionVoice.setEnabled(this.collectionVoiceEnabled);
+    if (!this.collectionVoiceEnabled && this.collectionGuidanceGate?.voicePending) {
+      this.finishCollectionGuidanceMedia(this.collectionGuidanceGate.id, "voice");
+    }
+  },
+  cancelCollectionCountdown() {
+    if (this.collectionCountdownTimer) {
+      clearTimeout(this.collectionCountdownTimer);
+      this.collectionCountdownTimer = null;
+    }
+    this.collectionCountdown = null;
+  },
+  cancelCollectionGuidance() {
+    this.cancelCollectionCountdown();
+    this.collectionGuidanceGate = null;
+    this.collectionPromptVideo = null;
+    collectionVoice.cancel();
+  },
+  finishCollectionGuidanceMedia(id, channel) {
+    const gate = this.collectionGuidanceGate;
+    if (!gate || gate.id !== id) return;
+    if (channel === "video") {
+      gate.videoPending = false;
+      if (this.collectionPromptVideo?.id === id) {
+        this.collectionPromptVideo = null;
+      }
+    } else if (channel === "voice") {
+      gate.voicePending = false;
+    }
+    if (!gate.videoPending && !gate.voicePending) {
+      this.collectionGuidanceGate = null;
+    }
+  },
+  finishCollectionPromptVideo(id) {
+    this.finishCollectionGuidanceMedia(id, "video");
+  },
+  beginCollectionPromptGuidance(rule, { showVideo = true, force = false } = {}) {
+    if (!rule || !this.guidedLens || !this.cameraReady) return;
+    if (!force && this.collectionGuidanceGate) return;
+    const videoUrl = showVideo ? collectionPromptVideoUrl(rule.ruleCode) : null;
+    const now = Date.now();
+    const shouldPlayVideo =
+      !!videoUrl &&
+      (force ||
+        rule.ruleCode !== this.collectionLastVideoRule ||
+        now - this.collectionLastVideoAt >= 7500);
+    const id = Date.now() + Math.random();
+    const gate = {
+      id,
+      videoPending: shouldPlayVideo,
+      voicePending: false,
+    };
+    if (shouldPlayVideo) {
+      this.collectionLastVideoRule = rule.ruleCode;
+      this.collectionLastVideoAt = now;
+      this.collectionPromptVideo = {
+        id,
+        ruleCode: rule.ruleCode,
+        url: videoUrl,
+        instruction: rule.displayText,
+      };
+    }
+    const spoke = collectionVoice.speak(rule.voiceText || rule.displayText, {
+      ruleCode: rule.ruleCode,
+      force,
+      onFinished: () => this.finishCollectionGuidanceMedia(id, "voice"),
+    });
+    gate.voicePending = Boolean(spoke);
+    if (gate.videoPending || gate.voicePending) {
+      this.collectionGuidanceGate = gate;
+    }
+  },
+  showCollectionPromptVideo() {
+    if (!this.canShowCollectionPromptVideo) return;
+    this.beginCollectionPromptGuidance(this.collectionRule, {
+      showVideo: true,
+      force: true,
+    });
+  },
+  startCollectionCountdown(generation) {
+    if (
+      this.collectionCountdown !== null ||
+      this.collectionCountdownTimer ||
+      !this.cameraReady ||
+      this.captureBusy
+    )
+      return;
+    this.cancelCollectionGuidance();
+    let remaining = 3;
+    this.collectionCountdown = remaining;
+    collectionVoice.announceCountdown(remaining);
+    const tick = async () => {
+      if (
+        this.cameraGeneration !== generation ||
+        !this.cameraReady ||
+        this.step !== "capture" ||
+        this.captureBusy
+      ) {
+        this.cancelCollectionCountdown();
+        return;
+      }
+      remaining -= 1;
+      if (remaining > 0) {
+        this.collectionCountdown = remaining;
+        collectionVoice.announceCountdown(remaining);
+        this.collectionCountdownTimer = setTimeout(tick, 1000);
+        return;
+      }
+      this.collectionCountdownTimer = null;
+      this.collectionCountdown = null;
+      collectionVoice.speak("拍摄完成", { force: true });
+      await this.capture();
+    };
+    this.collectionCountdownTimer = setTimeout(tick, 1000);
+  },
   async startFraming(video, generation) {
     if (!this.guidedLens && !this.personalLiveCamera) return;
     this.liveCheckReady = false;
     if (this.guidedLens) {
       this.framingState = "waiting";
       this.collectionLiveScenario = "no_face";
+      this.collectionRule = COLLECTION_FACE_RULES.no_face;
+      this.collectionLastVideoRule = null;
+      this.collectionLastVideoAt = 0;
+      this.cancelCollectionGuidance();
+      collectionVoice.reset();
+      collectionVoice.setEnabled(this.collectionVoiceEnabled);
     } else {
       this.personalLiveScenario = "no_face";
     }
@@ -1764,6 +1911,8 @@ registerController("cameraStudio", () => ({
       return;
     }
     let consecutive = 0;
+    let lastFailedRuleCode = null;
+    let failedStreak = 0;
     const check = async () => {
       if (
         this.cameraGeneration !== generation ||
@@ -1776,7 +1925,10 @@ registerController("cameraStudio", () => ({
           this.framingTimer = setTimeout(check, 250);
           return;
         }
-        const view = visibleVideoViewport(video, this.$refs?.viewfinderBox);
+        const view = visibleVideoViewport(
+          video,
+          this.collectionCapture ? null : this.$refs?.viewfinderBox,
+        );
         const rawFaces = await detector.detect(video);
         if (this.cameraGeneration !== generation || !this.cameraReady) return;
         const visibleFaces = projectFacesToViewport(rawFaces, view);
@@ -1786,25 +1938,63 @@ registerController("cameraStudio", () => ({
           view.height,
         );
         if (this.guidedLens) {
-          let scenario = faceScenario;
-          if (
-            scenario === "pass" &&
-            visibleFaces[0]?.tiltDegrees !== null &&
-            visibleFaces[0]?.tiltDegrees > 10
-          ) {
-            scenario = "posture_tilted";
-          }
-          if (scenario === "pass" && isVideoLightingPoor(video, view)) {
-            scenario = "lighting_poor";
-          }
-          this.collectionLiveScenario = scenario;
+          const lightingPoor = isVideoLightingPoor(video, view);
+          const backgroundCluttered = isVideoBackgroundCluttered(video, view);
+          const evaluation = evaluateCollectionFaceRule(
+            visibleFaces,
+            view.width,
+            view.height,
+            {
+              lightingPoor,
+              backgroundCluttered,
+              mirrored: this.lens === "front",
+            },
+          );
           this.liveCheckReady = true;
-          consecutive = scenario === "pass" ? consecutive + 1 : 0;
-          this.framingState = consecutive >= 2 ? "ready" : "waiting";
-          if (this.framingState === "ready" && this.guidedLens === "front") {
-            await this.capture();
-            if (this.cameraGeneration !== generation || this.step !== "capture")
-              return;
+          // While a guidance video or voice cue is playing, keep current guidance locked (iOS FaceCheckGuidancePlaybackGate).
+          if (!this.collectionGuidanceGate) {
+            this.collectionRule = evaluation.rule;
+            this.collectionLiveScenario = evaluation.passed
+              ? "pass"
+              : evaluation.rule.ruleCode === "faceCount"
+                ? "multiple"
+                : evaluation.rule.ruleCode === "no_face"
+                  ? "no_face"
+                  : evaluation.rule.ruleCode === "exposureAnchor"
+                    ? "lighting_poor"
+                    : ["roll_left", "roll_right", "yaw_left", "yaw_right", "pitch_up", "pitch_down"].includes(
+                          evaluation.rule.ruleCode,
+                        )
+                      ? "posture_tilted"
+                      : "face_out_of_frame";
+            if (evaluation.passed) {
+              failedStreak = 0;
+              lastFailedRuleCode = null;
+              consecutive += 1;
+              this.framingState = consecutive >= 2 ? "ready" : "waiting";
+              if (this.framingState === "ready" && this.guidedLens === "front") {
+                this.startCollectionCountdown(generation);
+              }
+            } else {
+              consecutive = 0;
+              this.framingState = "waiting";
+              if (this.collectionCountdown !== null) {
+                this.cancelCollectionCountdown();
+              }
+              if (evaluation.rule.ruleCode === lastFailedRuleCode) {
+                failedStreak += 1;
+              } else {
+                lastFailedRuleCode = evaluation.rule.ruleCode;
+                failedStreak = 1;
+              }
+              // Trigger paired guidance video + voice once a failure holds steady (~600ms).
+              if (failedStreak >= 2) {
+                this.beginCollectionPromptGuidance(evaluation.rule, {
+                  showVideo: true,
+                  force: false,
+                });
+              }
+            }
           }
         } else if (this.personalLiveCamera) {
           let scenario = faceScenario;
@@ -1887,8 +2077,10 @@ registerController("cameraStudio", () => ({
   },
   stopCamera() {
     clearTimeout(this.framingTimer);
+    this.cancelCollectionGuidance();
     this.framingState = "waiting";
     this.liveCheckReady = false;
+    this.collectionRule = COLLECTION_FACE_RULES.no_face;
     this.cameraGeneration++;
     liveCameraStream?.getTracks().forEach((t) => t.stop());
     liveCameraStream = null;
@@ -1931,7 +2123,10 @@ registerController("cameraStudio", () => ({
     this.captureBusy = true;
     const generation = this.cameraGeneration;
     try {
-      const viewport = visibleVideoViewport(video, this.$refs?.viewfinderBox);
+      const viewport = visibleVideoViewport(
+        video,
+        this.collectionCapture ? null : this.$refs?.viewfinderBox,
+      );
       const photo = await captureCameraPhoto(video, {
         viewport,
         mirrored: this.lens === "front",

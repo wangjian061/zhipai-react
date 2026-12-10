@@ -1,0 +1,372 @@
+/* Special Collection Camera mirroring zhipai-ios CurrentCameraInspectionDemo.swift */
+.collection-ios-camera {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #05080d;
+  color: #ffffff;
+  overflow: hidden;
+}
+.collection-ios-gradients {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.collection-ios-grad-top {
+  height: 138px;
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 34%) 0%,
+    rgb(0 0 0 / 10%) 60%,
+    transparent 100%
+  );
+}
+.collection-ios-grad-bottom {
+  height: 264px;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgb(0 0 0 / 10%) 35%,
+    rgb(0 0 0 / 48%) 100%
+  );
+}
+.collection-ios-guides {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.collection-ios-guide-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.collection-ios-crosshair {
+  stroke: rgb(255 255 255 / 55%);
+  stroke-width: 1px;
+  stroke-dasharray: 7 8;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.collection-ios-crosshair-dot {
+  fill: rgb(255 255 255 / 82%);
+}
+.collection-ios-head-oval {
+  fill: none;
+  stroke: rgb(255 255 255 / 60%);
+  stroke-width: 1.25px;
+  stroke-dasharray: 8 7;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.collection-ios-ear-line {
+  stroke: rgb(34 211 238 / 82%);
+  stroke-width: 1.5px;
+  stroke-dasharray: 10 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.collection-ios-ear-label {
+  fill: #22d3ee;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
+}
+.collection-ios-header {
+  z-index: 5;
+}
+.collection-ios-voice-btn[aria-pressed="false"] {
+  opacity: 0.72;
+}
+.collection-ios-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px max(28px, var(--device-nav-bottom, env(safe-area-inset-bottom, 0px)));
+}
+/* 250 × 140.625 16:9 guidance video directly above guidance banner */
+.collection-ios-video-card {
+  width: min(250px, calc(100% - 32px));
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 35%);
+  background: #0b101b;
+  box-shadow: 0 5px 20px rgb(0 0 0 / 34%);
+  pointer-events: none;
+}
+.collection-ios-video-card > video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.collection-ios-guidance {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgb(16 22 36 / 72%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px -10px rgb(0 0 0 / 48%);
+}
+.collection-ios-guidance[data-tone="passed"] {
+  border-color: rgb(94 234 212 / 38%);
+}
+.collection-ios-guidance[data-tone="danger"] {
+  border-color: rgb(248 113 113 / 44%);
+}
+.collection-ios-guidance-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(251 191 36 / 18%);
+  color: #fbbf24;
+}
+.collection-ios-guidance-icon[data-tone="passed"] {
+  background: rgb(94 234 212 / 20%);
+  color: #5eead4;
+}
+.collection-ios-guidance-icon[data-tone="danger"] {
+  background: rgb(248 113 113 / 22%);
+  color: #f87171;
+}
+.collection-ios-guidance-icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.collection-ios-guidance-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.collection-ios-guidance-copy strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #ffffff;
+}
+.collection-ios-guidance-copy span {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgb(255 255 255 / 72%);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.collection-ios-demo-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 16%);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.collection-ios-demo-pill svg {
+  width: 12px;
+  height: 12px;
+}
+.collection-ios-demo-pill:active {
+  background: rgb(255 255 255 / 26%);
+}
+.collection-ios-status-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgb(251 191 36 / 80%);
+}
+.collection-ios-status-dot[data-tone="passed"] {
+  background: #5eead4;
+  box-shadow: 0 0 8px rgb(94 234 212 / 85%);
+}
+.collection-ios-status-dot[data-tone="danger"] {
+  background: #f87171;
+  box-shadow: 0 0 8px rgb(248 113 113 / 85%);
+}
+.collection-ios-auto-bar {
+  width: 100%;
+  height: 62px;
+  padding: 0 18px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.collection-ios-auto-bar[data-ready="true"] {
+  background: rgb(94 234 212 / 22%);
+  border-color: rgb(94 234 212 / 42%);
+}
+.collection-ios-auto-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+}
+.collection-ios-auto-icon svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.collection-ios-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 32%);
+  border-top-color: #ffffff;
+  animation: camera-spin 0.8s linear infinite;
+}
+.collection-ios-auto-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.collection-ios-auto-count {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 28%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.collection-ios-manual-btn {
+  width: 100%;
+  height: 54px;
+  padding: 0 18px;
+  border-radius: 18px;
+  background: rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 18%);
+  color: rgb(255 255 255 / 72%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.collection-ios-manual-btn[data-ready="true"] {
+  background: #5eead4;
+  border-color: #5eead4;
+  color: #051218;
+}
+.collection-ios-manual-btn:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.collection-ios-manual-btn > span {
+  flex: 1;
+  text-align: left;
+}
+.collection-ios-manual-cam,
+.collection-ios-manual-arrow {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.collection-ios-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgb(0 0 0 / 28%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 0 24px;
+  pointer-events: none;
+  text-align: center;
+}
+.collection-ios-countdown-head {
+  font-size: 20px;
+  font-weight: 500;
+  color: #ffffff;
+}
+.collection-ios-countdown-num {
+  font-size: 112px;
+  font-weight: 400;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+.collection-ios-countdown-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.collection-ios-countdown-bars > i {
+  display: block;
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 30%);
+}
+.collection-ios-countdown-bars > i[data-active="true"] {
+  background: #ffffff;
+}
+.collection-ios-countdown-sub {
+  font-size: 16px;
+  color: #ffffff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .collection-ios-spinner {
+    animation: none;
+  }
+  .collection-ios-manual-btn {
+    transition: none;
+  }
+}

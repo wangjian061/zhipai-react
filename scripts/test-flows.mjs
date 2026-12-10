@@ -152,6 +152,17 @@ const adaptedFs = {
           .map((n) => (n.type === "ExportNamedDeclaration" ? n.declaration : n))
           .filter(Boolean);
         code = generate(shooting).code + "\n" + code;
+        const voice = parse(
+          fs.readFileSync(
+            path.join(root, "src/domain/collection-voice.js"),
+            "utf8",
+          ),
+          { sourceType: "module" },
+        );
+        voice.program.body = voice.program.body
+          .map((n) => (n.type === "ExportNamedDeclaration" ? n.declaration : n))
+          .filter(Boolean);
+        code = generate(voice).code + "\n" + code;
         const policy = parse(
           fs.readFileSync(
             path.join(root, "src/domain/camera-detection.js"),

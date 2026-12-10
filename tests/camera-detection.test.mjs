@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import {
   CAMERA_DETECTION_CONFIG,
   CAMERA_DETECTION_WARNING_HINT,
@@ -8,6 +10,11 @@ import {
   evaluateCameraDetection,
   cameraReturnPath,
 } from "../src/domain/camera-detection.js";
+import {
+  COLLECTION_FACE_RULES,
+  collectionPromptVideoUrl,
+  evaluateCollectionFaceRule,
+} from "../src/domain/collection-shooting.js";
 
 test("configured 4 checks execute in order, stop immediately on hard failure, and soft-warn on background", () => {
   const passed = evaluateCameraDetection(CAMERA_DETECTION_CONFIG);
@@ -158,4 +165,120 @@ test("entry return targets cannot resolve to an external site or the camera jour
     cameraReturnPath("https://other.example", "/?page=camera", origin),
     "/?page=home",
   );
+});
+
+test("special collection face rules mirror iOS guidance videos and detect pose/distance/headroom", () => {
+  const videoRules = Object.values(COLLECTION_FACE_RULES).filter(
+    (rule) => rule.videoName,
+  );
+  assert.ok(videoRules.length >= 13);
+  for (const rule of videoRules) {
+    const url = collectionPromptVideoUrl(rule.ruleCode);
+    assert.ok(url?.endsWith(`/${rule.videoName}.mp4`), rule.ruleCode);
+    const file = path.join(
+      process.cwd(),
+      "public/assets/collection-guides",
+      `${rule.videoName}.mp4`,
+    );
+    assert.ok(fs.existsSync(file), `missing guidance mp4: ${file}`);
+    assert.ok(fs.statSync(file).size > 100_000, `empty guidance mp4: ${file}`);
+  }
+
+  const W = 400;
+  const H = 600;
+  assert.equal(
+    evaluateCollectionFaceRule([], W, H).rule.ruleCode,
+    "no_face",
+  );
+  assert.equal(
+    evaluateCollectionFaceRule(
+      [
+        { boundingBox: { x: 100, y: 120, width: 140, height: 180 } },
+        { boundingBox: { x: 240, y: 120, width: 120, height: 160 } },
+      ],
+      W,
+      H,
+    ).rule.ruleCode,
+    "faceCount",
+  );
+  assert.equal(
+    evaluateCollectionFaceRule(
+      [{ boundingBox: { x: 170, y: 150, width: 60, height: 80 } }],
+      W,
+      H,
+    ).rule.ruleCode,
+    "faceSizeSmall",
+  );
+  assert.equal(
+    evaluateCollectionFaceRule(
+      [{ boundingBox: { x: 70, y: 100, width: 260, height: 300 } }],
+      W,
+      H,
+    ).rule.ruleCode,
+    "faceSizeLarge",
+  );
+  assert.equal(
+    evaluateCollectionFaceRule(
+      [{ boundingBox: { x: 130, y: 12, width: 140, height: 180 } }],
+      W,
+      H,
+    ).rule.ruleCode,
+    "headTopMargin",
+  );
+  assert.equal(
+    evaluateCollectionFaceRule(
+      [
+        {
+          boundingBox: { x: 130, y: 110, width: 140, height: 180 },
+          rollDegrees: -12,
+        },
+      ],
+      W,
+      H,
+    ).rule.ruleCode,
+    "roll_left",
+  );
+  assert.equal(
+    evaluateCollectionFaceRule(
+      [
+        {
+          boundingBox: { x: 130, y: 110, width: 140, height: 180 },
+          rollDegrees: 0,
+          yawRatio: 0.35,
+        },
+      ],
+      W,
+      H,
+    ).rule.ruleCode,
+    "yaw_right",
+  );
+  assert.equal(
+    evaluateCollectionFaceRule(
+      [
+        {
+          boundingBox: { x: 130, y: 110, width: 140, height: 180 },
+          rollDegrees: 0,
+          yawRatio: 0,
+          pitchRatio: 0.8,
+        },
+      ],
+      W,
+      H,
+    ).rule.ruleCode,
+    "pitch_down",
+  );
+  const ok = evaluateCollectionFaceRule(
+    [
+      {
+        boundingBox: { x: 130, y: 110, width: 140, height: 180 },
+        rollDegrees: 1,
+        yawRatio: 0.02,
+        pitchRatio: 0.52,
+      },
+    ],
+    W,
+    H,
+  );
+  assert.equal(ok.passed, true);
+  assert.equal(ok.rule.ruleCode, "passed");
 });

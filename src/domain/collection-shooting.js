@@ -163,3 +163,248 @@ export function evaluateCollectionLiveCheck(
     })),
   };
 }
+
+// Mirrors zhipai-ios FaceCheckRuleEngine + CurrentCameraInspectionDemo promptVideoResourceName.
+export const COLLECTION_FACE_RULES = Object.freeze({
+  no_face: Object.freeze({
+    ruleCode: "no_face",
+    label: "未检测到人脸",
+    displayText: "请将正脸置于画面中央",
+    voiceText: "请将正脸置于画面中央",
+    detail: "面向镜头，露出完整五官",
+    videoName: null,
+    tone: "warning",
+  }),
+  faceCount: Object.freeze({
+    ruleCode: "faceCount",
+    label: "人脸数量",
+    displayText: "画面检测到多人，请仅保留本人入镜",
+    voiceText: "画面检测到多人，请仅保留本人入镜",
+    detail: "请确保画面中只有您一人",
+    videoName: "multiple_faces",
+    tone: "danger",
+  }),
+  faceSizeSmall: Object.freeze({
+    ruleCode: "faceSizeSmall",
+    label: "人脸过小",
+    displayText: "请靠近一点，让脸部更清晰",
+    voiceText: "请靠近一点，让脸部更清晰",
+    detail: "将头部对齐白色虚线框内",
+    videoName: "move_closer",
+    tone: "warning",
+  }),
+  faceSizeLarge: Object.freeze({
+    ruleCode: "faceSizeLarge",
+    label: "人脸过大",
+    displayText: "请后退一点，让头部完整进入画面",
+    voiceText: "请后退一点，让头部完整进入画面",
+    detail: "请勿超出左右耳青色参考线",
+    videoName: "move_farther",
+    tone: "warning",
+  }),
+  headTopMargin: Object.freeze({
+    ruleCode: "headTopMargin",
+    label: "头顶留白不足",
+    displayText: "请给头顶保留一些空间",
+    voiceText: "请给头顶保留一些空间",
+    detail: "微微下移或调整镜头高度",
+    videoName: "add_headroom",
+    tone: "warning",
+  }),
+  pitch_up: Object.freeze({
+    ruleCode: "pitch_up",
+    label: "抬头过度",
+    displayText: "请稍微低头",
+    voiceText: "请稍微低头",
+    detail: "保持平视镜头",
+    videoName: "lower_head",
+    tone: "warning",
+  }),
+  pitch_down: Object.freeze({
+    ruleCode: "pitch_down",
+    label: "低头过度",
+    displayText: "请稍微抬头",
+    voiceText: "请稍微抬头",
+    detail: "保持平视镜头",
+    videoName: "raise_head",
+    tone: "warning",
+  }),
+  yaw_left: Object.freeze({
+    ruleCode: "yaw_left",
+    label: "头部向左偏转",
+    displayText: "请将脸向右转一点",
+    voiceText: "请将脸向右转一点",
+    detail: "正对镜头，勿侧脸",
+    videoName: "turn_head_right",
+    tone: "warning",
+  }),
+  yaw_right: Object.freeze({
+    ruleCode: "yaw_right",
+    label: "头部向右偏转",
+    displayText: "请将脸向左转一点",
+    voiceText: "请将脸向左转一点",
+    detail: "正对镜头，勿侧脸",
+    videoName: "turn_head_left",
+    tone: "warning",
+  }),
+  roll_left: Object.freeze({
+    ruleCode: "roll_left",
+    label: "头向左歪",
+    displayText: "请将头部向右摆正",
+    voiceText: "请将头部向右摆正",
+    detail: "保持双眼水平",
+    videoName: "head_straight",
+    tone: "warning",
+  }),
+  roll_right: Object.freeze({
+    ruleCode: "roll_right",
+    label: "头向右歪",
+    displayText: "请将头部向左摆正",
+    voiceText: "请将头部向左摆正",
+    detail: "保持双眼水平",
+    videoName: "head_straight",
+    tone: "warning",
+  }),
+  mouthClosed: Object.freeze({
+    ruleCode: "mouthClosed",
+    label: "自然闭嘴",
+    displayText: "请自然闭合嘴巴",
+    voiceText: "请自然闭合嘴巴",
+    detail: "表情自然，勿张嘴",
+    videoName: "close_mouth",
+    tone: "warning",
+  }),
+  leftEyeOpen: Object.freeze({
+    ruleCode: "leftEyeOpen",
+    label: "双眼睁开",
+    displayText: "请睁开双眼",
+    voiceText: "请睁开双眼",
+    detail: "自然平视镜头",
+    videoName: "open_both_eyes",
+    tone: "warning",
+  }),
+  exposureAnchor: Object.freeze({
+    ruleCode: "exposureAnchor",
+    label: "曝光不足",
+    displayText: "环境过暗，请补充光线",
+    voiceText: "环境过暗，请补充光线",
+    detail: "请面向柔和均匀的光源",
+    videoName: null,
+    tone: "warning",
+  }),
+  backgroundClutter: Object.freeze({
+    ruleCode: "backgroundClutter",
+    label: "背景杂乱",
+    displayText: "请更换简洁背景",
+    voiceText: "请更换简洁背景",
+    detail: "选择纯色、无杂物的背景墙",
+    videoName: null,
+    tone: "warning",
+  }),
+  shoulderFraming: Object.freeze({
+    ruleCode: "shoulderFraming",
+    label: "肩部构图",
+    displayText: "请让双肩完整入镜",
+    voiceText: "请让双肩完整入镜",
+    detail: "适当调整距离露出双肩",
+    videoName: "shoulders_in_frame",
+    tone: "warning",
+  }),
+  shoulderTilt: Object.freeze({
+    ruleCode: "shoulderTilt",
+    label: "双肩不平",
+    displayText: "请放平双肩",
+    voiceText: "请放平双肩",
+    detail: "放松肩膀，保持左右齐平",
+    videoName: "shoulders_level",
+    tone: "warning",
+  }),
+});
+
+export function collectionPromptVideoUrl(ruleCode) {
+  const rule = COLLECTION_FACE_RULES[ruleCode];
+  if (!rule?.videoName) return null;
+  return `assets/collection-guides/${rule.videoName}.mp4`;
+}
+
+export function evaluateCollectionFaceRule(
+  faces,
+  width,
+  height,
+  { lightingPoor = false, backgroundCluttered = false, mirrored = false } = {},
+) {
+  if (!Array.isArray(faces) || faces.length === 0 || !width || !height) {
+    return { passed: false, rule: COLLECTION_FACE_RULES.no_face };
+  }
+  if (faces.length > 1) {
+    return { passed: false, rule: COLLECTION_FACE_RULES.faceCount };
+  }
+  const face = faces[0];
+  const b = face?.boundingBox;
+  if (!b || !b.width || !b.height) {
+    return { passed: false, rule: COLLECTION_FACE_RULES.no_face };
+  }
+  const widthRatio = b.width / width;
+  const topRatio = b.y / height;
+  const cx = (b.x + b.width / 2) / width;
+
+  if (widthRatio < 0.22) {
+    return { passed: false, rule: COLLECTION_FACE_RULES.faceSizeSmall };
+  }
+  if (widthRatio > 0.56) {
+    return { passed: false, rule: COLLECTION_FACE_RULES.faceSizeLarge };
+  }
+  if (topRatio < 0.05) {
+    return { passed: false, rule: COLLECTION_FACE_RULES.headTopMargin };
+  }
+  if (cx < 0.25 || cx > 0.75 || b.y + b.height > height * 0.86) {
+    return { passed: false, rule: COLLECTION_FACE_RULES.no_face };
+  }
+
+  if (typeof face.rollDegrees === "number" && Math.abs(face.rollDegrees) > 8) {
+    const signedRoll = mirrored ? -face.rollDegrees : face.rollDegrees;
+    return {
+      passed: false,
+      rule:
+        signedRoll < 0
+          ? COLLECTION_FACE_RULES.roll_left
+          : COLLECTION_FACE_RULES.roll_right,
+    };
+  }
+  if (typeof face.yawRatio === "number" && Math.abs(face.yawRatio) > 0.26) {
+    const signedYaw = mirrored ? -face.yawRatio : face.yawRatio;
+    return {
+      passed: false,
+      rule:
+        signedYaw < 0
+          ? COLLECTION_FACE_RULES.yaw_left
+          : COLLECTION_FACE_RULES.yaw_right,
+    };
+  }
+  if (typeof face.pitchRatio === "number") {
+    if (face.pitchRatio < 0.32) {
+      return { passed: false, rule: COLLECTION_FACE_RULES.pitch_up };
+    }
+    if (face.pitchRatio > 0.72) {
+      return { passed: false, rule: COLLECTION_FACE_RULES.pitch_down };
+    }
+  }
+  if (lightingPoor) {
+    return { passed: false, rule: COLLECTION_FACE_RULES.exposureAnchor };
+  }
+  if (backgroundCluttered) {
+    return { passed: false, rule: COLLECTION_FACE_RULES.backgroundClutter };
+  }
+  return {
+    passed: true,
+    rule: {
+      ruleCode: "passed",
+      label: "检测通过",
+      displayText: "检测通过",
+      voiceText: "检测通过，请保持不动",
+      detail: "保持正视前方，放松肩膀",
+      videoName: null,
+      tone: "passed",
+    },
+  };
+}
